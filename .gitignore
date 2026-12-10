@@ -1,0 +1,12 @@
+bin/
+*.prg
+*.iq
+*.der
+*.pem
+developer_key*
+beach_preview.png
+# Built from your own copy of the IT band reel (creator's content, not ours to publish)
+resources-media/
+source-media/
+*.mp4
+*.gif
