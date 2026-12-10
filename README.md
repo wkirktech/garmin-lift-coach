@@ -29,7 +29,7 @@ python tools/make_media.py                             # placeholders, no videos
 
 
 
-This writes `resources-media/` and `source-media/Media.mc` (both git-ignored). Run it once before the first build. Needs Python with Pillow, plus ffmpeg for `--video`.
+This writes `resources-media/` and `source-media/Media.mc` (both git-ignored). Run it once before the first build. Needs Python with Pillow, plus ffmpeg for `--dir`.
 
 ## Build and test
 

@@ -10,3 +10,4 @@ resources-media/
 source-media/
 *.mp4
 *.gif
+__pycache__/
