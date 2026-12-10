@@ -161,8 +161,12 @@ module Program {
         return (done / 4) % 4 + 1;
     }
 
+    // Rotation D1 > D2 > D3 > D4, starting where you left off (D3 Deadlift, Dec 2026).
+    // Run it backwards or out of order any time with START on the day row.
+    const START_DAY = 2;
+
     function suggestedDay(done as Number) as Number {
-        return done % 4;
+        return (done + START_DAY) % 4;
     }
 
     // Dead week: 60% of the working weight, no increase afterwards.
