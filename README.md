@@ -10,20 +10,24 @@ A Connect IQ watch app for a 4-day strength program (3 build weeks + 1 dead week
 - **Warm-up checklist:** 6 mobility moves for the day. START ticks one.
 - **Strength block:** one set per screen with weight and reps filled in. START = done as shown, UP/DOWN = ±5 lb, hold UP = one rep less. Warm-up sets go straight to the next set; a **2:00 rest timer runs only between working sets** and buzzes when it ends.
 - **Aux circuit:** two pairs, 3 rounds each, no timer.
-- **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026).
-- **Saves a Strength Training activity** with heart rate. Each set is a lap with developer fields `set_weight`, `set_reps`, `set_kind` (0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done). The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`.
+- **Power block:** one jump move per day (box jumps, lateral pogos, then broad and multi-direction jumps), sets with no timer. Locked until Jan 1, 2027; broad and multi-direction jumps join on Jan 15.
+- **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026). Hold UP to pick a night or switch Base/Advanced (advanced = after 2 weeks without knee pain). Moves without a video show a cue card.
+- **Aux moves with a video** (single-leg RDL, reverse step-down, Bulgarian split squat) show the animation too.
+- **Saves a Strength Training activity** with heart rate. Sets are stored in per-second record fields (`set_count` goes up by one per set, with `set_weight`, `set_reps`, `set_kind`: 0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done, 5 power). No laps, so Garmin Connect doesn't read "Lap 1..." aloud on your phone. The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`.
 - **Progression:** all working sets at full reps adds 10 lb (squat, deadlift) or 5 lb (bench, press) next time. Lower the weight and it starts there next time. Dead week uses 60% and changes nothing.
 
 Buttons: UP/DOWN move, START selects, BACK opens Save / Keep going / Discard.
 
 ## Animations (kept out of git)
 
-The knee animations are cut from an Instagram reel that belongs to its creator, so they are not in this repo. Make them from your own video, or use drawn placeholder cards:
+The 27 move animations are cut from Instagram videos that belong to their creators, so they are not in this repo. `tools/moves.py` lists each move's video ID and the seconds to cut. Download the videos yourself, then:
 
 ```
-python tools/make_media.py --video "C:/path/reel.mp4"   # 7 moves x 6 frames, plus the app icon
-python tools/make_media.py                              # placeholders, no video needed
+python tools/make_media.py --dir "C:/path/to/videos"   # finds each video by ID, 6 frames per move
+python tools/make_media.py                             # placeholders, no videos needed
 ```
+
+
 
 This writes `resources-media/` and `source-media/Media.mc` (both git-ignored). Run it once before the first build. Needs Python with Pillow, plus ffmpeg for `--video`.
 

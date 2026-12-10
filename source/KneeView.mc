@@ -1,66 +1,29 @@
 import Toybox.Graphics;
 import Toybox.Lang;
-import Toybox.Timer;
 import Toybox.WatchUi;
 
-// Tonight's IT band moves with the looping animation from the reel.
-// START = done (jumps to the next), UP/DOWN = browse, hold UP = switch night A/B/C.
+// Tonight's IT band moves with their looping animation.
+// START = done (jumps to the next), UP/DOWN = browse, hold UP = night A/B/C or level.
 class KneeView extends WatchUi.View {
 
     var cursor as Number = 0;
-    private var _frame as Number = 0;
-    private var _timer as Timer.Timer?;
-    private var _bmp as WatchUi.BitmapResource?;
-    private var _bmpKey as String = "";
+    private var _anim as Anim = new Anim();
 
     function initialize() {
         View.initialize();
     }
 
-    function onShow() as Void {
-        _timer = new Timer.Timer();
-        (_timer as Timer.Timer).start(method(:tick), 333, true);
-    }
-
-    function onHide() as Void {
-        if (_timer != null) {
-            (_timer as Timer.Timer).stop();
-            _timer = null;
-        }
-        _bmp = null;
-        _bmpKey = "";
-    }
-
-    function tick() as Void {
-        _frame += 1;
-        WatchUi.requestUpdate();
-    }
-
-    function move() as Array {
-        return workout().kneeMoves()[cursor] as Array;
-    }
+    function onShow() as Void { _anim.start(); }
+    function onHide() as Void { _anim.stop(); }
 
     function onUpdate(dc as Graphics.Dc) as Void {
         var w = workout();
         Ui.clear(dc);
-        Ui.center(dc, 38, Graphics.FONT_XTINY, "KNEE NIGHT " + Program.nightLetter(w.night), Ui.GREEN);
-        var m = move();
-        var media = m[2] as Number;
-        if (media >= 0) {
-            var frames = Media.frames(media);
-            var f = _frame % frames.size();
-            var key = media + "_" + f;
-            if (!key.equals(_bmpKey)) {
-                _bmp = null;   // free the old frame before loading the next
-                _bmp = WatchUi.loadResource(frames[f]) as WatchUi.BitmapResource;
-                _bmpKey = key;
-            }
-            dc.drawBitmap(105, 58, _bmp as WatchUi.BitmapResource);
-        } else {
-            dc.setColor(Ui.DIM, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(105, 58, 180, 240, 18);
-            Ui.center(dc, 178, Graphics.FONT_SMALL, "no video", Ui.GREY);
-        }
+        var title = "KNEE " + Program.nightLetter(w.night) + (w.kneeAdv ? " · ADV" : "");
+        Ui.center(dc, 38, Graphics.FONT_XTINY, title, w.kneeAdv ? Ui.ORANGE : Ui.GREEN);
+        if (cursor >= w.kneeTicks.size()) { cursor = 0; }
+        var m = w.kneeMoves()[cursor] as Array;
+        _anim.draw(dc, m[2] as Number, 105, 58, m[3] as String);
         if (w.kneeTicks[cursor]) {
             Ui.check(dc, 270, 75, true);
         }
@@ -118,9 +81,35 @@ class KneeDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onMenu() as Boolean {
-        workout().cycleNight();
-        _v.cursor = 0;
-        WatchUi.requestUpdate();
+        var w = workout();
+        var m = new WatchUi.Menu2({ :title => "Knee" });
+        m.addItem(new WatchUi.MenuItem("Night A", "Split squat, hips, Copenhagen", 0, null));
+        m.addItem(new WatchUi.MenuItem("Night B", "Bridges, TKE, hamstrings", 1, null));
+        m.addItem(new WatchUi.MenuItem("Night C", "Single leg, calves, shins", 2, null));
+        m.addItem(new WatchUi.MenuItem(w.kneeAdv ? "Level: Advanced" : "Level: Base",
+            "Switch (advanced = 2 weeks pain-free)", 3, null));
+        WatchUi.pushView(m, new KneeMenuDelegate(_v), WatchUi.SLIDE_UP);
         return true;
+    }
+}
+
+class KneeMenuDelegate extends WatchUi.Menu2InputDelegate {
+
+    private var _v as KneeView;
+
+    function initialize(v as KneeView) {
+        Menu2InputDelegate.initialize();
+        _v = v;
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        var id = item.getId() as Number;
+        if (id == 3) {
+            workout().toggleKneeLevel();
+        } else {
+            workout().setNight(id);
+        }
+        _v.cursor = 0;
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 }

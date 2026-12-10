@@ -1,7 +1,8 @@
 import Toybox.Lang;
 
-// The 4-day program from the "Pro Workout" sheet, plus the IT band knee nights.
+// The 4-day program from the "Pro Workout" sheet, the power block, and the IT band knee nights.
 // Pure data and math only (no UI, no storage) so it can be unit tested.
+// Media numbers index tools/moves.py (-1 = no animation).
 module Program {
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
@@ -13,6 +14,7 @@ module Program {
 
     // Each day: name, gym lift, home lift, warm-up moves, aux pairs, finisher.
     // Lift = [name, kind, start weight, reps, step (+lb per completed session), note]
+    // Aux  = [name, target, media]
     const DAYS = [
         {
             :name => "D1 Squat",
@@ -21,8 +23,8 @@ module Program {
             :warm => ["Split stance Palloff press", "Knee + hip circles, pinch",
                       "Thoracic glides, back rolls", "Deep squat stretch",
                       "Spinal twist + open books", "Thread the needle"],
-            :aux  => [["KB Top Press", "8 / arm"], ["2-Arm KB Swings", "15"],
-                      ["SA Anti-Rotation", "10 / side"], ["Pull-ups", "5-8"]],
+            :aux  => [["KB Top Press", "8 / arm", -1], ["2-Arm KB Swings", "15", -1],
+                      ["SA Anti-Rotation", "10 / side", -1], ["Pull-ups", "5-8", -1]],
             :fin  => "Bike 30 min or swim 15 min"
         },
         {
@@ -32,8 +34,8 @@ module Program {
             :warm => ["Split stance Palloff press", "Spinal twist + open books",
                       "Band press primer", "Knee + hip circles, pinch",
                       "Prone IYTO", "Dowel scap lift + squeeze"],
-            :aux  => [["SL Deadlift", "8 / leg"], ["Two-Arm Row", "10"],
-                      ["Hip Thrusts", "10"], ["SL Stair Steps", "8 / leg"]],
+            :aux  => [["SL Deadlift (slow)", "6 / leg", 25], ["Two-Arm Row", "10", -1],
+                      ["Hip Thrusts", "10", -1], ["SL Stair Steps", "8 / leg", -1]],
             :fin  => "Hip thrusts 10, KB windmill 8, hurricane press 8"
         },
         {
@@ -43,8 +45,8 @@ module Program {
             :warm => ["Deep squat stretch", "Knee + hip circles, pinch",
                       "Split stance Palloff press", "Spinal twist + open books",
                       "Thoracic glides, back rolls", "Windmills"],
-            :aux  => [["Reverse Step-down", "8 / leg"], ["Pull-ups", "5-8"],
-                      ["Suitcase Carry", "40 m / side"], ["Toes to Bar", "8"]],
+            :aux  => [["Reverse Step-down", "8 / leg", 6], ["Pull-ups", "5-8", -1],
+                      ["Suitcase Carry", "40 m / side", -1], ["Toes to Bar", "8", -1]],
             :fin  => "Stairs 10 min or run 1-2 mi"
         },
         {
@@ -54,29 +56,75 @@ module Program {
             :warm => ["Thread the needle", "Spinal twist + open books",
                       "Band press primer", "Thoracic glides, back rolls",
                       "Prone IYTO", "Split stance Palloff press"],
-            :aux  => [["RFE Split Squat (slow)", "8 / leg"], ["Low Row", "10"],
-                      ["Farmers Carry", "40 m"], ["2-Arm KB Swings", "15"]],
+            :aux  => [["Bulgarian Split Squat", "8 / leg", 26], ["Low Row", "10", -1],
+                      ["Farmers Carry", "40 m", -1], ["2-Arm KB Swings", "15", -1]],
             :fin  => "Easy bike 15 min or mobility 5 min"
         }
     ];
 
+    // Power block: after warm-up, before strength. Locked until Jan 1 2027 (knee first).
+    // Broad + multi-direction jumps join from Jan 15 (after 2 weeks of easier jumps).
+    // Power = [name, sets, target, media]
+    const POWER_START_DAY = 20819;   // 2027-01-01
+    const POWER_PHASE2_DAY = 20833;  // 2027-01-15
+    const POWER_EASY = [
+        ["Box Jumps", 3, "3 reps, step down", 22],
+        ["Lateral Pogos", 2, "30 s, quick feet", 21],
+        ["Box Jumps", 3, "3 reps, step down", 22],
+        ["Lateral Pogos", 2, "30 s, quick feet", 21]
+    ];
+    const POWER_FULL = [
+        ["Box Jumps", 3, "3 reps, step down", 22],
+        ["Lateral Pogos", 2, "30 s, quick feet", 21],
+        ["Broad Jumps", 3, "3 reps, stick it", 23],
+        ["Multi-dir Jumps", 3, "3 / direction", 24]
+    ];
+
     // Knee nights rotate A, B, C starting Dec 10 2026 (matches Google Calendar).
-    // Move = [name, sets, media index into Media.frames() or -1 for none]
-    const KNEE_NIGHTS = [
-        [["RFE Split Squat", "2x8 / leg, slow down", 0],
-         ["Thomas Stretch", "2x30 s / leg", 1],
-         ["Banded Clamshells", "2x15 / side", -1],
-         ["Side Plank", "2x20-30 s / side", -1],
-         ["Foam Roll", "2 min thigh + glute", -1]],
-        [["Hip Ext to Abd", "2x8 / leg, band", 2],
-         ["Bridge + Squeeze", "2x10", 4],
-         ["Side Leg Raises", "2x12 / leg", -1],
-         ["Hamstring Stretch", "30 s / leg", -1],
-         ["Foam Roll", "2 min thigh + glute", -1]],
-        [["Foot-Wall RDL", "2x8 / leg, KB", 3],
-         ["Slider Lunge", "2x8 / side", 5],
-         ["Reverse Step-down", "2x8 / leg, slow", 6],
-         ["Foam Roll", "2 min thigh + glute", -1]]
+    // Move = [name, sets, media, cue for moves without animation]
+    const ROLL = ["Roll + Flex/Extend", "2 min, around the ITB", 7, ""];
+    const KNEE_BASE = [
+        [["RFE Split Squat", "2x8 / leg, slow down", 0, ""],
+         ["Glute Med Band", "2x10 / leg", 8, ""],
+         ["Copenhagen Short", "2x20 s / side", 9, ""],
+         ["Clamshells", "2x15 / side", -1, "Band above knees. Heels together, lift the knee, pause, lower slowly."],
+         ["Thomas Stretch", "2x30 s / leg", 1, ""],
+         ROLL],
+        [["Hip Ext to Abd", "2x8 / leg, band", 2, ""],
+         ["Bridge + Squeeze", "2x10", 4, ""],
+         ["Band TKE", "2x15 / leg", 10, ""],
+         ["Slider Lunge", "2x8 / side", 5, ""],
+         ["Hamstring Stretch", "30 s / leg", 11, ""],
+         ROLL],
+        [["Foot-Wall RDL", "2x8 / leg, KB", 3, ""],
+         ["Reverse Step-down", "2x8 / leg, slow", 6, ""],
+         ["Tib Raises", "2x12", 18, ""],
+         ["Wall Calf Raise", "2x12 / leg", 19, ""],
+         ["Bent-Knee Calf", "2x10", 20, ""],
+         ROLL]
+    ];
+    // Advanced: after 2 weeks with no knee pain.
+    const KNEE_ADV = [
+        [["RFE Split Squat", "3x8 / leg, slow down", 0, ""],
+         ["Glute Med Band", "3x10 / leg", 8, ""],
+         ["Copenhagen Bridge", "2x8 / side", 16, ""],
+         ["Reverse Copenhagen", "2x8 / side", 17, ""],
+         ["Thomas Stretch", "2x30 s / leg", 1, ""],
+         ROLL],
+        [["Hip Ext to Abd", "3x8 / leg, band", 2, ""],
+         ["SL Hamstring Bridge", "2x8 / leg", 12, ""],
+         ["Spanish Squat", "2x10, slow down", 13, ""],
+         ["Band TKE", "2x15 / leg", 10, ""],
+         ["Slider Lunge", "2x8 / side", 5, ""],
+         ["Hamstring Stretch", "30 s / leg", 11, ""],
+         ROLL],
+        [["Foot-Wall RDL", "3x8 / leg, KB", 3, ""],
+         ["SL Box Lowers", "2x6 / leg", 14, ""],
+         ["Nordic Curl", "2x4, slow", 15, ""],
+         ["Tib Raises", "2x12", 18, ""],
+         ["Wall Calf Raise", "2x12 / leg", 19, ""],
+         ["Bent-Knee Calf", "2x10", 20, ""],
+         ROLL]
     ];
     const KNEE_EPOCH_DAY = 20797;   // 2026-12-10 = night A
 
@@ -146,5 +194,17 @@ module Program {
 
     function nightLetter(n as Number) as String {
         return ["A", "B", "C"][n] as String;
+    }
+
+    function kneeMoves(night as Number, advanced as Boolean) as Array {
+        return (advanced ? KNEE_ADV : KNEE_BASE)[night] as Array;
+    }
+
+    // Power move for a day, or null while locked.
+    function powerMove(day as Number, epochDay as Number) as Array? {
+        if (epochDay < POWER_START_DAY) {
+            return null;
+        }
+        return (epochDay < POWER_PHASE2_DAY ? POWER_EASY : POWER_FULL)[day] as Array;
     }
 }

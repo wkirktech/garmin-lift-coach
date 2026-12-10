@@ -34,6 +34,11 @@ class Workout {
     var auxStep as Number = 0;   // pair * 6 + round * 2 + exercise
     const AUX_ROUNDS = 3;
 
+    var today as Number;
+    var kneeAdv as Boolean = false;
+    var powerDone as Boolean = false;
+    var powerStep as Number = 0;
+
     private var _session as ActivityRecording.Session? = null;
     private var _fWeight as FitContributor.Field? = null;
     private var _fReps as FitContributor.Field? = null;
@@ -42,12 +47,17 @@ class Workout {
     private var _fWeek as FitContributor.Field? = null;
     private var _fFlags as FitContributor.Field? = null;
     private var _fHome as FitContributor.Field? = null;
+    private var _fCount as FitContributor.Field? = null;
+    private var _setCount as Number = 0;
 
     function initialize() {
         var done = doneCount();
         day = Program.suggestedDay(done);
         week = Program.weekOf(done);
-        night = Program.kneeNight(epochDay());
+        today = epochDay();
+        night = Program.kneeNight(today);
+        var adv = Application.Storage.getValue("kneeAdv");
+        kneeAdv = (adv instanceof Boolean) ? adv : false;
         resetTicks();
     }
 
@@ -75,7 +85,44 @@ class Workout {
     }
 
     function kneeMoves() as Array {
-        return Program.KNEE_NIGHTS[night] as Array;
+        return Program.kneeMoves(night, kneeAdv);
+    }
+
+    function setNight(n as Number) as Void {
+        night = n;
+        resetKnee();
+    }
+
+    function toggleKneeLevel() as Void {
+        kneeAdv = !kneeAdv;
+        Application.Storage.setValue("kneeAdv", kneeAdv);
+        resetKnee();
+    }
+
+    function resetKnee() as Void {
+        kneeTicks = [] as Array<Boolean>;
+        for (var i = 0; i < kneeMoves().size(); i++) { kneeTicks.add(false); }
+        kneeDone = false;
+    }
+
+    // ---- power block: sets of one jump move, no timer ----
+
+    function powerMove() as Array? {
+        return Program.powerMove(day, today);
+    }
+
+    function powerSets() as Number {
+        var p = powerMove();
+        return p == null ? 0 : p[1] as Number;
+    }
+
+    function powerNext() as Void {
+        ensureRecording();
+        lap(0, 0, 5);
+        powerStep += 1;
+        if (powerStep >= powerSets()) {
+            powerDone = true;
+        }
     }
 
     function resetTicks() as Void {
@@ -94,17 +141,12 @@ class Workout {
         if (keepWarm) { warmDone = false; }
         auxDone = false;
         auxStep = 0;
+        powerDone = false;
+        powerStep = 0;
     }
 
     function toggleHome() as Void {
         if (!strengthStarted) { home = !home; }
-    }
-
-    function cycleNight() as Void {
-        night = (night + 1) % 3;
-        kneeTicks = [] as Array<Boolean>;
-        for (var i = 0; i < kneeMoves().size(); i++) { kneeTicks.add(false); }
-        kneeDone = false;
     }
 
     // ---- weights ----
@@ -247,12 +289,15 @@ class Workout {
             :sport => Activity.SPORT_TRAINING,
             :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
         });
-        var lapOpt = { :mesgType => FitContributor.MESG_TYPE_LAP };
+        // Sets go in per-second record fields, not laps: laps make Garmin Connect
+        // read "Lap 1..." aloud on the phone. A new set = set_count goes up by one.
+        var recOpt = { :mesgType => FitContributor.MESG_TYPE_RECORD };
         var sesOpt = { :mesgType => FitContributor.MESG_TYPE_SESSION };
         _fWeight = s.createField("set_weight", 0, FitContributor.DATA_TYPE_UINT16,
-            { :mesgType => FitContributor.MESG_TYPE_LAP, :units => "lb" });
-        _fReps = s.createField("set_reps", 1, FitContributor.DATA_TYPE_UINT8, lapOpt);
-        _fKind = s.createField("set_kind", 2, FitContributor.DATA_TYPE_UINT8, lapOpt);
+            { :mesgType => FitContributor.MESG_TYPE_RECORD, :units => "lb" });
+        _fReps = s.createField("set_reps", 1, FitContributor.DATA_TYPE_UINT8, recOpt);
+        _fKind = s.createField("set_kind", 2, FitContributor.DATA_TYPE_UINT8, recOpt);
+        _fCount = s.createField("set_count", 7, FitContributor.DATA_TYPE_UINT16, recOpt);
         _fDay = s.createField("lift_day", 3, FitContributor.DATA_TYPE_UINT8, sesOpt);
         _fWeek = s.createField("lift_week", 4, FitContributor.DATA_TYPE_UINT8, sesOpt);
         _fFlags = s.createField("done_flags", 5, FitContributor.DATA_TYPE_UINT8, sesOpt);
@@ -261,18 +306,19 @@ class Workout {
         _session = s;
     }
 
-    // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move
+    // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move, 4 warm-up done, 5 power set
     function lap(weight as Number, reps as Number, kind as Number) as Void {
         if (_session == null) { return; }
         (_fWeight as FitContributor.Field).setData(weight);
         (_fReps as FitContributor.Field).setData(reps);
         (_fKind as FitContributor.Field).setData(kind);
-        (_session as ActivityRecording.Session).addLap();
+        _setCount += 1;
+        (_fCount as FitContributor.Field).setData(_setCount);
     }
 
     function flags() as Number {
         return (warmDone ? 1 : 0) + (strengthDone ? 2 : 0) + (auxDone ? 4 : 0)
-            + (finDone ? 8 : 0) + (kneeDone ? 16 : 0);
+            + (finDone ? 8 : 0) + (kneeDone ? 16 : 0) + (powerDone ? 32 : 0);
     }
 
     // Save the activity and set next session's weight + rotation.

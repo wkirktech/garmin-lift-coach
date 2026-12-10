@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 class TodayView extends WatchUi.View {
 
     var cursor as Number = 2;
-    const ROWS = 8;
+    const ROWS = 9;
     const ROW_H = 48;
     const VISIBLE = 5;
 
@@ -20,10 +20,13 @@ class TodayView extends WatchUi.View {
             case 0: return "< " + w.dayInfo()[:name] + " >";
             case 1: return w.home ? "Where: Home" : "Where: Gym";
             case 2: return "Warm-up";
-            case 3: return w.liftName();
-            case 4: return "Aux circuit";
-            case 5: return "Finisher (bonus)";
-            case 6: return "Knee night " + Program.nightLetter(w.night);
+            case 3:
+                var p = w.powerMove();
+                return p == null ? "Power (Jan 1)" : "Power: " + p[0];
+            case 4: return w.liftName();
+            case 5: return "Aux circuit";
+            case 6: return "Finisher (bonus)";
+            case 7: return "Knee night " + Program.nightLetter(w.night);
             default: return w.isRecording() ? "Save & finish" : "Exit";
         }
     }
@@ -32,10 +35,11 @@ class TodayView extends WatchUi.View {
         var w = workout();
         switch (i) {
             case 2: return w.warmDone;
-            case 3: return w.strengthDone;
-            case 4: return w.auxDone;
-            case 5: return w.finDone;
-            case 6: return w.kneeDone;
+            case 3: return w.powerMove() == null ? null : w.powerDone;
+            case 4: return w.strengthDone;
+            case 5: return w.auxDone;
+            case 6: return w.finDone;
+            case 7: return w.kneeDone;
             default: return null;
         }
     }
@@ -58,7 +62,7 @@ class TodayView extends WatchUi.View {
             var y = 145 + r * ROW_H;
             if (i == cursor) { Ui.highlight(dc, y, ROW_H - 6); }
             var c = rowCheck(i);
-            var color = (i == 7) ? Ui.GREEN : Ui.WHITE;
+            var color = (i == ROWS - 1) ? Ui.GREEN : (i == 3 && c == null ? Ui.GREY : Ui.WHITE);
             if (c != null) {
                 Ui.check(dc, 80, y, c);
                 Ui.text(dc, 102, y, Graphics.FONT_SMALL, rowText(i), color, Graphics.TEXT_JUSTIFY_LEFT);
@@ -100,18 +104,23 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
                 WatchUi.pushView(wv, new WarmupDelegate(wv), WatchUi.SLIDE_LEFT);
                 break;
             case 3:
+                if (w.powerMove() != null && !w.powerDone) {
+                    WatchUi.pushView(new PowerView(), new PowerDelegate(), WatchUi.SLIDE_LEFT);
+                }
+                break;
+            case 4:
                 if (!w.strengthDone) {
                     w.startStrength();
                     WatchUi.pushView(new StrengthView(), new StrengthDelegate(), WatchUi.SLIDE_LEFT);
                 }
                 break;
-            case 4:
+            case 5:
                 if (!w.auxDone) {
                     WatchUi.pushView(new AuxView(), new AuxDelegate(), WatchUi.SLIDE_LEFT);
                 }
                 break;
-            case 5: w.finDone = !w.finDone; break;
-            case 6:
+            case 6: w.finDone = !w.finDone; break;
+            case 7:
                 var kv = new KneeView();
                 WatchUi.pushView(kv, new KneeDelegate(kv), WatchUi.SLIDE_LEFT);
                 break;

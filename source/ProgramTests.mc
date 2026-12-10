@@ -52,3 +52,28 @@ function kneeNightsMatchCalendar(logger as Logger) as Boolean {
         && Program.kneeNight(e + 2) == 2 && Program.kneeNight(e + 3) == 0
         && Program.kneeNight(e + 20) == 2 && Program.kneeNight(e - 1) == 2;
 }
+
+(:test)
+function kneeLevelsAndPowerGate(logger as Logger) as Boolean {
+    var baseA = Program.kneeMoves(0, false);
+    var advC = Program.kneeMoves(2, true);
+    var locked = Program.powerMove(0, Program.POWER_START_DAY - 1) == null;
+    var easy = Program.powerMove(2, Program.POWER_START_DAY) as Array;
+    var full = Program.powerMove(2, Program.POWER_PHASE2_DAY) as Array;
+    return baseA.size() == 6 && advC.size() == 7 && locked
+        && (easy[0] as String).equals("Box Jumps") && (full[0] as String).equals("Broad Jumps");
+}
+
+(:test)
+function mediaIndexesExist(logger as Logger) as Boolean {
+    // every animated move must point at a real media entry
+    for (var adv = 0; adv < 2; adv++) {
+        for (var n = 0; n < 3; n++) {
+            var ms = Program.kneeMoves(n, adv == 1);
+            for (var i = 0; i < ms.size(); i++) {
+                if (((ms[i] as Array)[2] as Number) >= Media.COUNT) { return false; }
+            }
+        }
+    }
+    return true;
+}
