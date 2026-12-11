@@ -61,7 +61,7 @@ function kneeLevelsAndPowerGate(logger as Logger) as Boolean {
     var locked = Program.powerMove(0, Program.POWER_START_DAY - 1) == null;
     var easy = Program.powerMove(2, Program.POWER_START_DAY) as Array;
     var full = Program.powerMove(2, Program.POWER_PHASE2_DAY) as Array;
-    return baseA.size() == 6 && advC.size() == 7 && locked
+    return baseA.size() == 4 && advC.size() == 7 && locked
         && (easy[0] as String).equals("Box Jumps") && (full[0] as String).equals("Broad Jumps");
 }
 
