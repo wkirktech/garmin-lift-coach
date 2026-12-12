@@ -11,3 +11,6 @@ source-media/
 *.mp4
 *.gif
 __pycache__/
+
+# Your own video list (sources stay private)
+tools/moves_local.py

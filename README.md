@@ -20,13 +20,12 @@ Buttons: UP/DOWN move, START selects, BACK opens Save / Keep going / Discard.
 
 ## Animations (kept out of git)
 
-The 27 move animations are cut from Instagram videos that belong to their creators, so they are not in this repo. `tools/moves.py` lists each move's video ID and the seconds to cut. Download the videos yourself, then:
+The move animations are cut from exercise videos that belong to their creators, so neither the videos, the frames nor the list of sources are in this repo. `tools/moves_example.py` shows the format with every move set to a placeholder. Copy it to `tools/moves_local.py` (git-ignored), fill in your own videos (an ID from the file name plus the seconds to cut), then:
 
 ```
-python tools/make_media.py --dir "C:/path/to/videos"   # finds each video by ID, 6 frames per move
+python tools/make_media.py --dir "C:/path/to/videos" --dir "C:/more/videos"   # finds each video by ID, 6 frames per move
 python tools/make_media.py                             # placeholders, no videos needed
 ```
-
 
 
 This writes `resources-media/` and `source-media/Media.mc` (both git-ignored). Run it once before the first build. Needs Python with Pillow, plus ffmpeg for `--dir`.

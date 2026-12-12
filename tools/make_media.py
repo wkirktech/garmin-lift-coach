@@ -1,10 +1,11 @@
 """Build the watch animation frames and launcher icon.
 
-    python tools/make_media.py --dir "C:/Users/you/Videos/Fitness for Life"   # cut from your videos
+    python tools/make_media.py --dir "C:/Users/you/Videos/Reels" --dir "C:/Users/you/Videos/Yoga"
     python tools/make_media.py                                                # drawn placeholder cards
 
-The moves and seconds to cut are in tools/moves.py. Each video is found by its
-Instagram ID anywhere under --dir (the file name just has to contain the ID).
+The moves and seconds to cut come from tools/moves_local.py (your private list, git-ignored),
+or tools/moves_example.py (placeholders only) when there is no local list. Each video is found
+by its ID anywhere under a --dir (the file name just has to contain the ID).
 A move whose video is missing gets a placeholder card instead.
 
 Writes resources-media/ (bitmaps + XML) and source-media/Media.mc (frame lookup).
@@ -20,7 +21,10 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-from moves import MOVES
+try:
+    from moves_local import MOVES      # your sources, never committed
+except ImportError:
+    from moves_example import MOVES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "resources-media")
@@ -74,16 +78,17 @@ def icon(src, path):
     im.save(path)
 
 
-def crop_filter(path, yfrac):
-    """3:4 crop: full width of a tall video (placed by yfrac), or centered in a wider one."""
+def crop_filter(path, frac):
+    """3:4 crop: full width of a tall video placed by frac (0 top, 1 bottom), or full height
+    of a wide video placed by frac (0 left, 0.5 center, 1 right)."""
     out = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v",
                                    "-show_entries", "stream=width,height", "-of", "csv=p=0", path])
     w, h = map(int, out.decode().strip().split(",")[:2])
     if h * 3 >= w * 4:
         ch = w * 4 // 3
-        return f"crop={w}:{ch}:0:{int((h - ch) * yfrac)}"
+        return f"crop={w}:{ch}:0:{int((h - ch) * frac)}"
     cw = h * 3 // 4
-    return f"crop={cw}:{h}:{(w - cw) // 2}:0"
+    return f"crop={cw}:{h}:{int((w - cw) * frac)}:0"
 
 
 def cut(path, a, b, yfrac, tmp, m):
@@ -100,9 +105,9 @@ def cut(path, a, b, yfrac, tmp, m):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dir", help="folder with your downloaded videos (searched recursively)")
+    ap.add_argument("--dir", action="append", default=[], help="folder with your videos (searched recursively; repeat for more)")
     a = ap.parse_args()
-    videos = glob.glob(os.path.join(a.dir, "**", "*.mp4"), recursive=True) if a.dir else []
+    videos = [v for d in a.dir for v in glob.glob(os.path.join(d, "**", "*.mp4"), recursive=True)]
 
     for d in (RES, SRC):
         shutil.rmtree(d, ignore_errors=True)
@@ -113,7 +118,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         frames = []
         for m, (name, vid, start, end, yfrac) in enumerate(MOVES):
-            match = [v for v in videos if vid in os.path.basename(v)]
+            match = [v for v in videos if vid and vid in os.path.basename(v)]
             if match:
                 frames.append(cut(match[0], start, end, yfrac, tmp, m))
                 found += 1

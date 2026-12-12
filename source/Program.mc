@@ -2,7 +2,7 @@ import Toybox.Lang;
 
 // The 4-day program from the "Pro Workout" sheet, the power block, and the IT band knee nights.
 // Pure data and math only (no UI, no storage) so it can be unit tested.
-// Media numbers index tools/moves.py (-1 = no animation).
+// Media numbers index tools/moves_local.py / moves_example.py (-1 = no animation).
 module Program {
 
     const KIND_BAR = 0;   // barbell: warm-ups start at the empty bar
