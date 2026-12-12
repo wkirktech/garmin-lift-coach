@@ -13,8 +13,8 @@ A Connect IQ watch app for a 4-day strength program (3 build weeks + 1 dead week
 - **Power block:** one jump move per day (box jumps, lateral pogos, then broad and multi-direction jumps), sets with no timer. Locked until Jan 1, 2027; broad and multi-direction jumps join on Jan 15.
 - **Session types:** row 0 on Today cycles D1-D4, **Yoga**, **Home A Vest**, **Home B** and **Home A BW**. The app suggests one by weekday (`Program.WEEK_PLAN`); home days rotate A Vest > B > A BW > B.
 - **Yoga:** a 60-step flow, one pose per screen with a looping clip, the side or breath count, and a form cue. START or DOWN = next pose, UP = back. Saves a **Yoga** activity.
-- **Home A Vest:** weighted-vest pull-up / dip ladder 3-2-1, alternating rung by rung. Hit every rung and it grows to 4-3-2-1, then 5-4-3-2-1. Negative pull-ups to failure, hanging leg raises, plank 2 x 1:00 plus a burnout hold. Hold UP sets the vest weight.
-- **Home A BW:** bodyweight pull-up / dip ladder 8-7-6-5-4 (fixed), negative pull-ups to failure, then the same core work.
+- **Home A Vest:** weighted-vest pull-up / dip ladder 3-2-1, alternating rung by rung. Hit every rung and it grows to 4-3-2-1, then 5-4-3-2-1. Negative pull-ups to failure, weighted knee raises 3x8 (DB, starts 15 lb), plank 2 x 1:00 plus a burnout hold. Hold UP sets the vest weight.
+- **Home A BW:** bodyweight pull-up / dip ladder 8-7-6-5-4 (fixed), negative pull-ups to failure, hanging leg raises 3x8, plank 2 x 1:00 plus a burnout hold.
 - **Home B (legs/back):** back extensions, weighted lunges, single-leg deadlift, wall sit 2 x 1:00 plus a burnout hold, KB swings. UP/DOWN changes reps, or the weight on KB moves.
 - **Home progression:** 5x5 becomes 5x6 (up to 5x8) once every set is hit and the burnout reaches 10. Hold sets add 10 s once the burnout hold beats the target by 30 s. Burnout bests show on screen.
 - **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026). Hold UP to pick a night or switch Base/Advanced (advanced = after 2 weeks without knee pain). Moves without a video show a cue card.

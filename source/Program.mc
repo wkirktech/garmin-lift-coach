@@ -290,7 +290,7 @@ module Program {
         [["Vest Pull-ups", HT_LADDER, 0, 3, 20, "pullV", "Vest on, ladder down to 1", true, 55],
          ["Vest Dips", HT_LADDER, 0, 3, 20, "dipV", "Vest on, same ladder", false, -1],
          ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullVB", "Vest off, 5 s down, to failure", false, 56],
-         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
+         ["Weighted Knee Raise", HT_SETS, 3, 8, 15, "wkr", "DB between feet, tuck pelvis", false, 54],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
         [["Back Extension", HT_SETS, 2, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
