@@ -15,7 +15,7 @@ A Connect IQ watch app for a 4-day strength program (3 build weeks + 1 dead week
 - **Yoga:** a 60-step flow, one pose per screen with a looping clip, the side or breath count, and a form cue. START or DOWN = next pose, UP = back. Saves a **Yoga** activity.
 - **Home A Vest:** weighted-vest pull-up / dip ladder 3-2-1, alternating rung by rung. Hit every rung and it grows to 4-3-2-1, then 5-4-3-2-1. Negative pull-ups to failure, weighted knee raises 3x8 (DB, starts 15 lb), plank 2 x 1:00 plus a burnout hold. Logged at the 40 lb vest weight.
 - **Home A BW:** bodyweight pull-up / dip ladder 8-7-6-5-4 (fixed), negative pull-ups to failure, hanging leg raises 3x8, plank 2 x 1:00 plus a burnout hold.
-- **Home B (legs/back):** back extensions, weighted lunges, single-leg deadlift, wall sit 2 x 1:00 plus a burnout hold, KB swings. UP/DOWN changes reps, or the weight on KB moves.
+- **Home B (legs/back):** back extensions, weighted lunges, single-leg deadlift, wall sit 2 x 1:00 plus a burnout hold, KB swings. UP/DOWN logs the reps you actually got; hold UP changes the weight in 5 lb steps.
 - **Home progression:** 5x5 becomes 5x6 (up to 5x8) once every set is hit and the burnout reaches 10. Hold sets add 10 s once the burnout hold beats the target by 30 s. Burnout bests show on screen.
 - **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026). Hold UP to pick a night or switch Base/Advanced (advanced = after 2 weeks without knee pain). Moves without a video show a cue card.
 - **Aux moves with a video** (single-leg RDL, reverse step-down, Bulgarian split squat) show the animation too.

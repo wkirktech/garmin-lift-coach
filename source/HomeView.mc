@@ -6,8 +6,8 @@ import Toybox.Timer;
 import Toybox.WatchUi;
 
 // Home strength checklist, one set per screen.
-//   Sets:     START = set done. UP/DOWN = reps (bodyweight) or weight +/-5 lb (KB moves).
-//   Ladder:   same, reps step down each rung. UP/DOWN = reps; hold UP = vest weight.
+//   Sets:     START = set done. UP/DOWN = reps you got. Hold UP = weight +/-5 lb (weighted moves).
+//   Ladder:   same, reps step down each rung.
 //   Burnout:  UP/DOWN = reps you got, START = log them.
 //   Hold:     START = start the countdown (buzz at 0, logs itself), START again = stop early.
 //   Hold max: START = start the clock, START again = stop and log the seconds.
@@ -125,7 +125,9 @@ class HomeView extends WatchUi.View {
             // Clip on top; name, count and set info below it.
             Ui.center(dc, 32, Graphics.FONT_XTINY, head, Ui.GREEN);
             _anim.draw(dc, media, 105, 44, "");
-            Ui.center(dc, 304, Graphics.FONT_SMALL, item[0] + "  " + big, running ? Ui.ORANGE : Ui.WHITE);
+            var line = item[0] + "  " + big;
+            var f = dc.getTextWidthInPixels(line, Graphics.FONT_SMALL) > 300 ? Graphics.FONT_TINY : Graphics.FONT_SMALL;
+            Ui.center(dc, 304, f, line, running ? Ui.ORANGE : Ui.WHITE);
             Ui.center(dc, 334, Graphics.FONT_XTINY, sub, Ui.GREY);
             return;
         }
@@ -175,9 +177,7 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
         var item = w.homeItem();
         var t = item[1] as Number;
         var sets = t == Program.HT_SETS || t == Program.HT_LADDER;
-        if (t == Program.HT_SETS && (item[4] as Number) > 0) {   // KB moves: UP/DOWN = weight
-            w.adjustHomeWeight(delta * 5);
-        } else if (sets || t == Program.HT_BURN) {
+        if (sets || t == Program.HT_BURN) {   // UP/DOWN = reps everywhere; weight is on hold UP
             _v.reps = _v.reps + delta < 0 ? 0 : _v.reps + delta;
         }
         WatchUi.requestUpdate();
@@ -187,7 +187,7 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
     function onPreviousPage() as Boolean { return step(1); }
     function onNextPage() as Boolean { return step(-1); }
 
-    // Hold UP on a weighted move: change the weight (vest ladders use UP/DOWN for reps).
+    // Hold UP on a weighted move: change the weight (UP/DOWN logs reps).
     function onMenu() as Boolean {
         var w = workout();
         if (w.homeDone || (w.homeItem()[4] as Number) == 0) { return false; }
