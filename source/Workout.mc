@@ -42,7 +42,7 @@ class Workout {
 
     // Yoga / home sessions (mode picked on the Today screen)
     var mode as Number = Program.MODE_LIFT;
-    var homeIdx as Number = 0;          // 0 = Home A, 1 = Home B
+    var homeIdx as Number = 0;          // index into Program.HOME: 0 A vest, 1 B, 2 A bodyweight
     var yogaStep as Number = 0;
     var yogaDone as Boolean = false;
     var homeStep as Number = 0;
@@ -50,6 +50,7 @@ class Workout {
     var homeSteps as Array<Array<Number> > = [] as Array<Array<Number> >;
     private var _miss as Dictionary = {};   // lift key -> true when a set came up short
     private var _burn as Dictionary = {};   // burnout key -> reps or seconds logged today
+    private var _done as Dictionary = {};   // item key -> sets logged today
 
     private var _session as ActivityRecording.Session? = null;
     private var _fWeight as FitContributor.Field? = null;
@@ -74,7 +75,7 @@ class Workout {
         var adv = Application.Storage.getValue("kneeAdv");
         kneeAdv = (adv instanceof Boolean) ? adv : false;
         resetTicks();
-        homeIdx = count("homeDone") % 2;
+        homeIdx = Program.homeRotation(count("homeDone"));
         mode = Program.modeFor(Gregorian.info(Time.now(), Time.FORMAT_SHORT).day_of_week as Number);
         resetHome();
     }
@@ -164,8 +165,8 @@ class Workout {
             mode = Program.MODE_HOME;
             homeIdx = 0;
             resetHome();
-        } else if (homeIdx == 0) {
-            homeIdx = 1;
+        } else if (homeIdx < Program.HOME.size() - 1) {
+            homeIdx += 1;
             resetHome();
         } else {
             mode = Program.MODE_LIFT;
@@ -208,11 +209,24 @@ class Workout {
     }
 
     function resetHome() as Void {
-        homeSteps = Program.homeSteps(homeItems());
+        var items = homeItems();
+        var counts = [] as Array<Number>;
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i] as Array;
+            counts.add(Program.homeSetCount(it, homeTarget(it)));
+        }
+        homeSteps = Program.homeSteps(items, counts);
         homeStep = 0;
         homeDone = false;
         _miss = {};
         _burn = {};
+        _done = {};
+    }
+
+    // Reps for the current set (ladders step down each set).
+    function homeGoal() as Number {
+        var item = homeItem();
+        return Program.homeGoal(item, homeTarget(item), homeSetNo());
     }
 
     function homeItem() as Array {
@@ -257,9 +271,10 @@ class Workout {
         var t = item[1] as Number;
         var ex = homeSteps[homeStep][0];
         var key = item[5] as String;
-        if (t == Program.HT_SETS) {
+        _done[key] = (_done.hasKey(key) ? _done[key] as Number : 0) + 1;
+        if (t == Program.HT_SETS || t == Program.HT_LADDER) {
             log(homeWeight(item), value, 6, ex, 0);
-            if (value < homeTarget(item)) { _miss[key] = true; }
+            if (value < homeGoal()) { _miss[key] = true; }
         } else if (t == Program.HT_BURN) {
             log(0, value, 7, ex, 0);
             _burn[key] = value;
@@ -288,6 +303,14 @@ class Workout {
                 var b = _burn[key] as Number;
                 Application.Storage.setValue("hl_" + key, b);
                 if (b > homeBest(it)) { Application.Storage.setValue("hb_" + key, b); }
+            }
+            var cur0 = homeTarget(it);
+            if ((it[1] as Number) == Program.HT_LADDER) {
+                // every rung logged and hit: the vest ladder grows a rung
+                var full = _done.hasKey(key) && (_done[key] as Number) >= Program.homeSetCount(it, cur0);
+                Application.Storage.setValue("hr_" + key,
+                    Program.nextLadderTop(it, cur0, full && !_miss.hasKey(key)));
+                continue;
             }
             var bk = key + "B";
             if (!_burn.hasKey(bk)) { continue; }

@@ -164,12 +164,30 @@ function yogaIsWellFormed(logger as Logger) as Boolean {
     return true;
 }
 
+function countsFor(items as Array, tops as Array<Number>) as Array<Number> {
+    var c = [] as Array<Number>;
+    for (var i = 0; i < items.size(); i++) { c.add(Program.homeSetCount(items[i] as Array, tops[i])); }
+    return c;
+}
+
 (:test)
-function homeSupersetsAlternate(logger as Logger) as Boolean {
-    var a = Program.homeSteps(Program.HOME[0] as Array);   // dips/pull-ups 5+5, burnouts 1+1, HLR 3, plank 2+1
-    var b = Program.homeSteps(Program.HOME[1] as Array);   // 2 + 3 + 3 + 2 + 1 + 3
-    return a.size() == 18 && a[0][0] == 0 && a[1][0] == 1 && a[2][0] == 0 && a[2][1] == 2
-        && a[10][0] == 2 && a[11][0] == 3 && a[17][0] == 6 && b.size() == 14;
+function homeLaddersAndRotation(logger as Logger) as Boolean {
+    var vest = Program.HOME[0] as Array;   // pull-ups/dips 3-2-1 paired, negatives, HLR 3, plank 2 + 1
+    var v = Program.homeSteps(vest, countsFor(vest, [3, 3, 0, 8, 60, 0]));
+    var bw = Program.HOME[2] as Array;     // 8-7-6-5-4 paired, negatives, HLR 3, plank 2 + 1
+    var b = Program.homeSteps(bw, countsFor(bw, [8, 8, 0, 8, 60, 0]));
+    var legs = Program.HOME[1] as Array;
+    var l = Program.homeSteps(legs, countsFor(legs, [10, 6, 8, 60, 0, 15]));
+    var pull = vest[0] as Array;
+    var pullBw = bw[0] as Array;
+    return v.size() == 13 && v[0][0] == 0 && v[1][0] == 1 && v[2][0] == 0 && v[2][1] == 2 && v[6][0] == 2
+        && b.size() == 17 && b[9][0] == 1 && b[9][1] == 5 && b[10][0] == 2 && l.size() == 14
+        && Program.homeGoal(pull, 3, 1) == 3 && Program.homeGoal(pull, 3, 3) == 1
+        && Program.homeGoal(pullBw, 8, 5) == 4
+        && Program.nextLadderTop(pull, 3, true) == 4 && Program.nextLadderTop(pull, 5, true) == 5
+        && Program.nextLadderTop(pull, 3, false) == 3 && Program.nextLadderTop(pullBw, 8, true) == 8
+        && Program.homeRotation(0) == 0 && Program.homeRotation(1) == 1
+        && Program.homeRotation(2) == 2 && Program.homeRotation(3) == 1 && Program.homeRotation(4) == 0;
 }
 
 (:test)

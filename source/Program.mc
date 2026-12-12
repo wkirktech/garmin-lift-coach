@@ -279,15 +279,17 @@ module Program {
     const HT_BURN = 1;      // one max set: log the reps
     const HT_HOLD = 2;      // timed hold sets, target in seconds
     const HT_HOLDMAX = 3;   // hold to failure: log the seconds
+    const HT_LADDER = 4;    // descending ladder: target = top rung, sets = rungs (0 = down to 1)
     // Item = [name, type, sets, target, weight lb, key, cue, paired with next, media (-1 = none)]
-    // A burnout's key is its lift's key + "B": it drives that lift's progression.
-    const HOME_NAMES = ["Home A", "Home B"];
-    const HOME_SUBS = ["Push / pull + core", "Legs / back"];
+    // A burnout's key is its lift's key + "B" (it drives that lift's progression, if it has one).
+    // Rotation: Home A vest > Home B > Home A bodyweight > Home B (homeRotation).
+    const HOME_NAMES = ["Home A Vest", "Home B", "Home A BW"];
+    const HOME_SUBS = ["Vest ladders", "Legs / back", "BW ladders"];
+    const LADDER_MAX_TOP = 5;   // vest ladder grows 3-2-1 > 4-3-2-1 > 5-4-3-2-1
     const HOME = [
-        [["Dips", HT_SETS, 5, 5, 0, "dip", "Full lockout, slow down", true, -1],
-         ["Pull-ups", HT_SETS, 5, 5, 0, "pull", "Dead hang to chin over", false, 52],
-         ["Dips Burnout", HT_BURN, 1, 0, 0, "dipB", "Max reps, log them", true, -1],
-         ["Pull-up Burnout", HT_BURN, 1, 0, 0, "pullB", "Max reps, log them", false, 52],
+        [["Vest Pull-ups", HT_LADDER, 0, 3, 20, "pullV", "Vest on, ladder down to 1", true, 55],
+         ["Vest Dips", HT_LADDER, 0, 3, 20, "dipV", "Vest on, same ladder", false, -1],
+         ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullVB", "Vest off, 5 s down, to failure", false, 56],
          ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
@@ -296,25 +298,52 @@ module Program {
          ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, -1],
          ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
          ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false, -1],
-         ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false, -1]]
+         ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false, -1]],
+        [["Pull-ups", HT_LADDER, 5, 8, 0, "pullL", "8-7-6-5-4, dips between", true, 52],
+         ["Dips", HT_LADDER, 5, 8, 0, "dipL", "8-7-6-5-4, full lockout", false, -1],
+         ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullLB", "5 s down, to failure", false, 56],
+         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
+         ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
+         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]]
     ];
 
-    // Step list [item, set number]. Paired items alternate set by set (superset).
-    function homeSteps(items as Array) as Array<Array<Number> > {
+    // Which HOME list comes next, from completed home sessions: A vest, B, A bodyweight, B.
+    function homeRotation(done as Number) as Number {
+        return [0, 1, 2, 1][done % 4] as Number;
+    }
+
+    // Sets an item has today. Ladders with sets = 0 run from the top rung down to 1.
+    function homeSetCount(item as Array, top as Number) as Number {
+        if ((item[1] as Number) == HT_LADDER && (item[2] as Number) == 0) { return top; }
+        return item[2] as Number;
+    }
+
+    // Reps for set s (1-based): ladders step down one rep per set.
+    function homeGoal(item as Array, top as Number, s as Number) as Number {
+        return (item[1] as Number) == HT_LADDER ? top - (s - 1) : top;
+    }
+
+    // Vest ladder: add a rung on top once every rung was hit. Fixed ladders don't move.
+    function nextLadderTop(item as Array, top as Number, allHit as Boolean) as Number {
+        if ((item[2] as Number) != 0) { return top; }
+        return (allHit && top < LADDER_MAX_TOP) ? top + 1 : top;
+    }
+
+    // Step list [item, set number]. counts = sets per item today. Paired items alternate set by set.
+    function homeSteps(items as Array, counts as Array<Number>) as Array<Array<Number> > {
         var out = [] as Array<Array<Number> >;
         var i = 0;
         while (i < items.size()) {
             var a = items[i] as Array;
             if ((a[7] as Boolean) && i + 1 < items.size()) {
-                var b = items[i + 1] as Array;
-                var n = (a[2] as Number) > (b[2] as Number) ? a[2] as Number : b[2] as Number;
+                var n = counts[i] > counts[i + 1] ? counts[i] : counts[i + 1];
                 for (var s = 1; s <= n; s++) {
-                    if (s <= (a[2] as Number)) { out.add([i, s]); }
-                    if (s <= (b[2] as Number)) { out.add([i + 1, s]); }
+                    if (s <= counts[i]) { out.add([i, s]); }
+                    if (s <= counts[i + 1]) { out.add([i + 1, s]); }
                 }
                 i += 2;
             } else {
-                for (var s = 1; s <= (a[2] as Number); s++) { out.add([i, s]); }
+                for (var s = 1; s <= counts[i]; s++) { out.add([i, s]); }
                 i += 1;
             }
         }

@@ -7,6 +7,7 @@ import Toybox.WatchUi;
 
 // Home strength checklist, one set per screen.
 //   Sets:     START = set done. UP/DOWN = reps (bodyweight) or weight +/-5 lb (KB moves).
+//   Ladder:   same, reps step down each rung. UP/DOWN = reps; hold UP = vest weight.
 //   Burnout:  UP/DOWN = reps you got, START = log them.
 //   Hold:     START = start the countdown (buzz at 0, logs itself), START again = stop early.
 //   Hold max: START = start the clock, START again = stop and log the seconds.
@@ -63,8 +64,8 @@ class HomeView extends WatchUi.View {
         _forStep = w.homeStep;
         var item = w.homeItem();
         var t = item[1] as Number;
-        if (t == Program.HT_SETS) {
-            reps = w.homeTarget(item);
+        if (t == Program.HT_SETS || t == Program.HT_LADDER) {
+            reps = w.homeGoal();
         } else if (t == Program.HT_BURN) {
             var last = w.homeLast(item);
             reps = last > 0 ? last : 10;
@@ -93,7 +94,8 @@ class HomeView extends WatchUi.View {
         var item = w.homeItem();
         var t = item[1] as Number;
         var target = w.homeTarget(item);
-        var head = w.modeName().toUpper() + "  ·  " + (w.homeStep + 1) + "/" + w.homeSteps.size();
+        var head = w.modeName().substring(5, w.modeName().length()).toUpper()   // drop "Home "
+            + "  ·  " + (w.homeStep + 1) + "/" + w.homeSteps.size();
         var media = item[8] as Number;
         if (media < 0) {
             Ui.center(dc, 50, Graphics.FONT_XTINY, head, Ui.GREEN);
@@ -102,10 +104,11 @@ class HomeView extends WatchUi.View {
 
         var big = "";
         var sub = "";
-        if (t == Program.HT_SETS) {
-            var wt = (item[4] as Number) > 0 ? " @ " + w.homeWeight(item) : "";
-            big = reps + wt;
-            sub = "Set " + w.homeSetNo() + "/" + item[2] + "  ·  goal " + target;
+        if (t == Program.HT_SETS || t == Program.HT_LADDER) {
+            big = reps.toString();   // number font: digits only, weight goes on the line below
+            var n = Program.homeSetCount(item, target);
+            sub = (t == Program.HT_LADDER ? "Rung " : "Set ") + w.homeSetNo() + "/" + n + "  ·  goal " + w.homeGoal()
+                + ((item[4] as Number) > 0 ? "  ·  " + w.homeWeight(item) + " lb" : "");
         } else if (t == Program.HT_BURN) {
             big = reps.toString();
             sub = w.homeBest(item) > 0 ? "Last " + w.homeLast(item) + "  ·  best " + w.homeBest(item) : "First try: log your max";
@@ -120,7 +123,7 @@ class HomeView extends WatchUi.View {
         }
         if (media >= 0) {
             // Clip on top; name, count and set info below it.
-            Ui.center(dc, 30, Graphics.FONT_XTINY, head, Ui.GREEN);
+            Ui.center(dc, 32, Graphics.FONT_XTINY, head, Ui.GREEN);
             _anim.draw(dc, media, 105, 44, "");
             Ui.center(dc, 304, Graphics.FONT_SMALL, item[0] + "  " + big, running ? Ui.ORANGE : Ui.WHITE);
             Ui.center(dc, 334, Graphics.FONT_XTINY, sub, Ui.GREY);
@@ -171,9 +174,10 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
         if (w.homeDone || _v.running) { return true; }
         var item = w.homeItem();
         var t = item[1] as Number;
-        if (t == Program.HT_SETS && (item[4] as Number) > 0) {
+        var sets = t == Program.HT_SETS || t == Program.HT_LADDER;
+        if (t == Program.HT_SETS && (item[4] as Number) > 0) {   // KB moves: UP/DOWN = weight
             w.adjustHomeWeight(delta * 5);
-        } else if (t == Program.HT_SETS || t == Program.HT_BURN) {
+        } else if (sets || t == Program.HT_BURN) {
             _v.reps = _v.reps + delta < 0 ? 0 : _v.reps + delta;
         }
         WatchUi.requestUpdate();
@@ -182,4 +186,27 @@ class HomeDelegate extends WatchUi.BehaviorDelegate {
 
     function onPreviousPage() as Boolean { return step(1); }
     function onNextPage() as Boolean { return step(-1); }
+
+    // Hold UP on a weighted move: change the weight (vest ladders use UP/DOWN for reps).
+    function onMenu() as Boolean {
+        var w = workout();
+        if (w.homeDone || (w.homeItem()[4] as Number) == 0) { return false; }
+        var m = new WatchUi.Menu2({ :title => "Weight " + w.homeWeight(w.homeItem()) + " lb" });
+        m.addItem(new WatchUi.MenuItem("+5 lb", null, 5, null));
+        m.addItem(new WatchUi.MenuItem("-5 lb", null, -5, null));
+        WatchUi.pushView(m, new HomeWeightDelegate(), WatchUi.SLIDE_UP);
+        return true;
+    }
+}
+
+class HomeWeightDelegate extends WatchUi.Menu2InputDelegate {
+
+    function initialize() {
+        Menu2InputDelegate.initialize();
+    }
+
+    function onSelect(item as WatchUi.MenuItem) as Void {
+        workout().adjustHomeWeight(item.getId() as Number);
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
 }
