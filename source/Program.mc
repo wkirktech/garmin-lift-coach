@@ -288,7 +288,7 @@ module Program {
          ["Pull-ups", HT_SETS, 5, 5, 0, "pull", "Dead hang to chin over", false, 52],
          ["Dips Burnout", HT_BURN, 1, 0, 0, "dipB", "Max reps, log them", true, -1],
          ["Pull-up Burnout", HT_BURN, 1, 0, 0, "pullB", "Max reps, log them", false, 52],
-         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, -1],
+         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, 53],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
          ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
         [["Back Extension", HT_SETS, 2, 10, 0, "bext", "Squeeze glutes at the top", false, -1],

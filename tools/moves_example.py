@@ -64,4 +64,8 @@ MOVES = [
     ("Knees to chest", None, 0, 0, 0.5, (0.21, 0.12, 0.64, 0.853)),      # 50
     ("Rest", None, 0, 0, 0.5, (0.21, 0.12, 0.64, 0.853)),                # 51
     ("Pull-ups", None, 0, 0, 0.5),                       # 52
+    ("Leg raise", None, 0, 0, 0.5),                         # 53
+    ("Weighted knee raise", None, 0, 0, 0.5),               # 54
+    ("Weighted pull-up", None, 0, 0, 0.5),                  # 55
+    ("Negative pull-up", None, 0, 0, 0.5),                  # 56
 ]
