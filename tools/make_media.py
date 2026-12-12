@@ -21,10 +21,29 @@ import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
+from moves_example import MOVES as EXAMPLE
 try:
     from moves_local import MOVES      # your sources, never committed
 except ImportError:
-    from moves_example import MOVES
+    MOVES = EXAMPLE
+
+
+def check_lists():
+    """The private and public lists must match move for move: Program.mc points at moves by
+    position, so a move added to one list only shifts every clip after it (or breaks the
+    public placeholder build)."""
+    bad = []
+    for i in range(max(len(MOVES), len(EXAMPLE))):
+        a = MOVES[i][0] if i < len(MOVES) else "(missing)"
+        b = EXAMPLE[i][0] if i < len(EXAMPLE) else "(missing)"
+        if a != b or (i < len(MOVES) and i < len(EXAMPLE) and len(MOVES[i]) != len(EXAMPLE[i])):
+            bad.append(f"  #{i}: moves_local '{a}' vs moves_example '{b}'")
+    for i, row in enumerate(MOVES):
+        if len(row) not in (5, 6):
+            bad.append(f"  #{i} '{row[0]}': needs 5 values (or 6 with a crop box), has {len(row)}")
+    if bad:
+        raise SystemExit("moves_local.py and moves_example.py are out of step:\n" + "\n".join(bad)
+                         + "\nAdd new moves at the END of both lists, same name, same order.")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "resources-media")
@@ -116,6 +135,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", action="append", default=[], help="folder with your videos (searched recursively; repeat for more)")
     a = ap.parse_args()
+    check_lists()
     videos = [v for d in a.dir for v in glob.glob(os.path.join(d, "**", "*.mp4"), recursive=True)]
 
     for d in (RES, SRC):

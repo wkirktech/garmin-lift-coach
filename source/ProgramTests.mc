@@ -65,15 +65,100 @@ function kneeLevelsAndPowerGate(logger as Logger) as Boolean {
         && (easy[0] as String).equals("Box Jumps") && (full[0] as String).equals("Broad Jumps");
 }
 
+// ---- shape checks: every list a clip can be attached to ----
+// Moves are positional arrays, so one missing value shifts every field after it and the
+// app crashes on that screen. These checks catch that, and a media number past the end of
+// the media list, before anything goes on the watch. When a new list gets clips, add it here.
+
+function okMedia(m as Object?) as Boolean {
+    return (m instanceof Number) && (m as Number) >= -1 && (m as Number) < Media.COUNT;
+}
+
+function okRow(row as Object?, size as Number, logger as Logger, where as String) as Boolean {
+    if (!(row instanceof Array) || (row as Array).size() != size) {
+        logger.debug("wrong size: " + where);
+        return false;
+    }
+    return true;
+}
+
 (:test)
-function mediaIndexesExist(logger as Logger) as Boolean {
-    // every animated move must point at a real media entry
+function liftDaysAreWellFormed(logger as Logger) as Boolean {
+    for (var d = 0; d < Program.DAYS.size(); d++) {
+        var day = Program.DAYS[d] as Dictionary;
+        var syms = [:gym, :home] as Array<Symbol>;
+        for (var k = 0; k < 2; k++) {
+            var l = day[syms[k]];   // [name, kind, weight, reps, step, note]
+            if (!okRow(l, 6, logger, "day " + d + " lift " + k)) { return false; }
+            var a = l as Array;
+            if (!(a[0] instanceof String) || !(a[1] instanceof Number) || !(a[2] instanceof Number)
+                    || !(a[3] instanceof Number) || !(a[4] instanceof Number) || !(a[5] instanceof String)) {
+                logger.debug("bad lift day " + d + " / " + k); return false;
+            }
+        }
+        var aux = day[:aux] as Array;   // [name, target, media]
+        if (aux.size() % 2 != 0) { logger.debug("aux must be pairs, day " + d); return false; }
+        for (var i = 0; i < aux.size(); i++) {
+            if (!okRow(aux[i], 3, logger, "day " + d + " aux " + i)) { return false; }
+            var x = aux[i] as Array;
+            if (!(x[0] instanceof String) || !(x[1] instanceof String) || !okMedia(x[2])) {
+                logger.debug("bad aux day " + d + " / " + i); return false;
+            }
+        }
+        var warm = day[:warm] as Array;
+        for (var i = 0; i < warm.size(); i++) {
+            if (!(warm[i] instanceof String)) { logger.debug("bad warm-up day " + d + " / " + i); return false; }
+        }
+        if (!(day[:name] instanceof String) || !(day[:fin] instanceof String)) { return false; }
+    }
+    return true;
+}
+
+(:test)
+function powerAndKneeAreWellFormed(logger as Logger) as Boolean {
+    var power = [Program.POWER_EASY, Program.POWER_FULL] as Array<Array>;
+    for (var p = 0; p < 2; p++) {
+        if (power[p].size() != Program.DAYS.size()) { logger.debug("power needs one move per day"); return false; }
+        for (var i = 0; i < power[p].size(); i++) {   // [name, sets, target, media]
+            if (!okRow(power[p][i], 4, logger, "power " + p + " / " + i)) { return false; }
+            var x = power[p][i] as Array;
+            if (!(x[0] instanceof String) || !(x[1] instanceof Number) || !(x[2] instanceof String) || !okMedia(x[3])) {
+                logger.debug("bad power " + p + " / " + i); return false;
+            }
+        }
+    }
     for (var adv = 0; adv < 2; adv++) {
         for (var n = 0; n < 3; n++) {
-            var ms = Program.kneeMoves(n, adv == 1);
+            var ms = Program.kneeMoves(n, adv == 1);   // [name, sets, media, cue]
             for (var i = 0; i < ms.size(); i++) {
-                if (((ms[i] as Array)[2] as Number) >= Media.COUNT) { return false; }
+                if (!okRow(ms[i], 4, logger, "knee " + adv + "/" + n + "/" + i)) { return false; }
+                var x = ms[i] as Array;
+                if (!(x[0] instanceof String) || !(x[1] instanceof String) || !okMedia(x[2]) || !(x[3] instanceof String)) {
+                    logger.debug("bad knee move " + adv + "/" + n + "/" + i); return false;
+                }
             }
+        }
+    }
+    return true;
+}
+
+(:test)
+function yogaIsWellFormed(logger as Logger) as Boolean {
+    var poses = Program.YOGA_POSES;   // [name, cue, media]
+    for (var i = 0; i < poses.size(); i++) {
+        if (!okRow(poses[i], 3, logger, "yoga pose " + i)) { return false; }
+        var x = poses[i] as Array;
+        if (!(x[0] instanceof String) || !(x[1] instanceof String) || !okMedia(x[2])) {
+            logger.debug("bad yoga pose " + i); return false;
+        }
+    }
+    var flow = Program.YOGA_FLOW;     // [pose, what to do]
+    for (var i = 0; i < flow.size(); i++) {
+        if (!okRow(flow[i], 2, logger, "yoga step " + i)) { return false; }
+        var x = flow[i] as Array;
+        if (!(x[0] instanceof Number) || (x[0] as Number) < 0 || (x[0] as Number) >= poses.size()
+                || !(x[1] instanceof String)) {
+            logger.debug("bad yoga step " + i); return false;
         }
     }
     return true;
@@ -113,10 +198,25 @@ function homeItemsAreWellFormed(logger as Logger) as Boolean {
         for (var i = 0; i < items.size(); i++) {
             var it = items[i] as Array;
             if (it.size() != 9 || !(it[0] instanceof String) || !(it[5] instanceof String)
-                    || !(it[6] instanceof String) || !(it[7] instanceof Boolean) || !(it[8] instanceof Number)
-                    || (it[8] as Number) >= Media.COUNT) {
+                    || !(it[6] instanceof String) || !(it[7] instanceof Boolean) || !okMedia(it[8])
+                    || !(it[1] instanceof Number) || !(it[2] instanceof Number) || !(it[3] instanceof Number)
+                    || !(it[4] instanceof Number)) {
                 logger.debug("bad home item " + d + "/" + i);
                 return false;
+            }
+            // A burnout / hold-max key must be another item's key + "B" (it drives that progression).
+            var t = it[1] as Number;
+            if (t == Program.HT_BURN || t == Program.HT_HOLDMAX) {
+                var key = it[5] as String;
+                var base = key.substring(0, key.length() - 1);
+                var found = key.substring(key.length() - 1, key.length()).equals("B") ? false : true;
+                for (var j = 0; j < items.size() && !found; j++) {
+                    if (((items[j] as Array)[5] as String).equals(base)) { found = true; }
+                }
+                if (!found || !key.substring(key.length() - 1, key.length()).equals("B")) {
+                    logger.debug("burnout key has no lift: " + key);
+                    return false;
+                }
             }
         }
     }
