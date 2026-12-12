@@ -105,3 +105,20 @@ function yogaFlowIsValid(logger as Logger) as Boolean {
     }
     return flow.size() == 60 && Program.modeFor(1) == Program.MODE_YOGA && Program.modeFor(3) == Program.MODE_LIFT;
 }
+
+(:test)
+function homeItemsAreWellFormed(logger as Logger) as Boolean {
+    for (var d = 0; d < Program.HOME.size(); d++) {
+        var items = Program.HOME[d] as Array;
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i] as Array;
+            if (it.size() != 9 || !(it[0] instanceof String) || !(it[5] instanceof String)
+                    || !(it[6] instanceof String) || !(it[7] instanceof Boolean) || !(it[8] instanceof Number)
+                    || (it[8] as Number) >= Media.COUNT) {
+                logger.debug("bad home item " + d + "/" + i);
+                return false;
+            }
+        }
+    }
+    return true;
+}

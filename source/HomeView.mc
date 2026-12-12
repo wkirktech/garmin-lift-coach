@@ -17,17 +17,20 @@ class HomeView extends WatchUi.View {
     var startMs as Number = 0;
     private var _timer as Timer.Timer?;
     private var _forStep as Number = -1;
+    private var _anim as Anim = new Anim();
 
     function initialize() {
         View.initialize();
     }
 
     function onShow() as Void {
+        _anim.start();
         _timer = new Timer.Timer();
         (_timer as Timer.Timer).start(method(:tick), 1000, true);
     }
 
     function onHide() as Void {
+        _anim.stop();
         if (_timer != null) { (_timer as Timer.Timer).stop(); _timer = null; }
     }
 
@@ -90,9 +93,12 @@ class HomeView extends WatchUi.View {
         var item = w.homeItem();
         var t = item[1] as Number;
         var target = w.homeTarget(item);
-        Ui.center(dc, 50, Graphics.FONT_XTINY,
-            w.modeName().toUpper() + "  ·  " + (w.homeStep + 1) + "/" + w.homeSteps.size(), Ui.GREEN);
-        Ui.center(dc, 110, Graphics.FONT_MEDIUM, item[0] as String, Ui.WHITE);
+        var head = w.modeName().toUpper() + "  ·  " + (w.homeStep + 1) + "/" + w.homeSteps.size();
+        var media = item[8] as Number;
+        if (media < 0) {
+            Ui.center(dc, 50, Graphics.FONT_XTINY, head, Ui.GREEN);
+            Ui.center(dc, 110, Graphics.FONT_MEDIUM, item[0] as String, Ui.WHITE);
+        }
 
         var big = "";
         var sub = "";
@@ -111,6 +117,14 @@ class HomeView extends WatchUi.View {
             big = clock(running ? elapsed() : 0);
             var best = w.homeBest(item);
             sub = (best > 0 ? "Best " + clock(best) : "First try") + (running ? "" : "  ·  START");
+        }
+        if (media >= 0) {
+            // Clip on top; name, count and set info below it.
+            Ui.center(dc, 30, Graphics.FONT_XTINY, head, Ui.GREEN);
+            _anim.draw(dc, media, 105, 44, "");
+            Ui.center(dc, 304, Graphics.FONT_SMALL, item[0] + "  " + big, running ? Ui.ORANGE : Ui.WHITE);
+            Ui.center(dc, 334, Graphics.FONT_XTINY, sub, Ui.GREY);
+            return;
         }
         Ui.center(dc, 185, Graphics.FONT_NUMBER_MEDIUM, big, running ? Ui.ORANGE : Ui.WHITE);
         Ui.center(dc, 250, Graphics.FONT_XTINY, sub, Ui.GREY);

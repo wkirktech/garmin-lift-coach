@@ -24,7 +24,7 @@ module Program {
                       "Thoracic glides, back rolls", "Deep squat stretch",
                       "Spinal twist + open books", "Thread the needle"],
             :aux  => [["KB Top Press", "8 / arm", -1], ["2-Arm KB Swings", "15", -1],
-                      ["SA Anti-Rotation", "10 / side", -1], ["Pull-ups", "5-8", -1]],
+                      ["SA Anti-Rotation", "10 / side", -1], ["Pull-ups", "5-8", 52]],
             :fin  => "Bike 30 min or swim 15 min"
         },
         {
@@ -45,7 +45,7 @@ module Program {
             :warm => ["Deep squat stretch", "Knee + hip circles, pinch",
                       "Split stance Palloff press", "Spinal twist + open books",
                       "Thoracic glides, back rolls", "Windmills"],
-            :aux  => [["Reverse Step-down", "8 / leg", 6], ["Pull-ups", "5-8", -1],
+            :aux  => [["Reverse Step-down", "8 / leg", 6], ["Pull-ups", "5-8", 52],
                       ["Suitcase Carry", "40 m / side", -1], ["Toes to Bar", "8", -1]],
             :fin  => "Stairs 10 min or run 1-2 mi"
         },
@@ -279,24 +279,24 @@ module Program {
     const HT_BURN = 1;      // one max set: log the reps
     const HT_HOLD = 2;      // timed hold sets, target in seconds
     const HT_HOLDMAX = 3;   // hold to failure: log the seconds
-    // Item = [name, type, sets, target, weight lb, key, cue, paired with next]
+    // Item = [name, type, sets, target, weight lb, key, cue, paired with next, media (-1 = none)]
     // A burnout's key is its lift's key + "B": it drives that lift's progression.
     const HOME_NAMES = ["Home A", "Home B"];
     const HOME_SUBS = ["Push / pull + core", "Legs / back"];
     const HOME = [
-        [["Dips", HT_SETS, 5, 5, 0, "dip", "Full lockout, slow down", true],
-         ["Pull-ups", HT_SETS, 5, 5, 0, "Dead hang to chin over", false],
-         ["Dips Burnout", HT_BURN, 1, 0, 0, "dipB", "Max reps, log them", true],
-         ["Pull-up Burnout", HT_BURN, 1, 0, 0, "pullB", "Max reps, log them", false],
-         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false],
-         ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false],
-         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false]],
-        [["Back Extension", HT_SETS, 2, 10, 0, "bext", "Squeeze glutes at the top", false],
-         ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false],
-         ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false],
-         ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false],
-         ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false],
-         ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false]]
+        [["Dips", HT_SETS, 5, 5, 0, "dip", "Full lockout, slow down", true, -1],
+         ["Pull-ups", HT_SETS, 5, 5, 0, "pull", "Dead hang to chin over", false, 52],
+         ["Dips Burnout", HT_BURN, 1, 0, 0, "dipB", "Max reps, log them", true, -1],
+         ["Pull-up Burnout", HT_BURN, 1, 0, 0, "pullB", "Max reps, log them", false, 52],
+         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false, -1],
+         ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
+         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false, -1]],
+        [["Back Extension", HT_SETS, 2, 10, 0, "bext", "Squeeze glutes at the top", false, -1],
+         ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false, -1],
+         ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false, -1],
+         ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false, -1],
+         ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false, -1],
+         ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false, -1]]
     ];
 
     // Step list [item, set number]. Paired items alternate set by set (superset).
