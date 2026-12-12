@@ -208,4 +208,126 @@ module Program {
         }
         return (epochDay < POWER_PHASE2_DAY ? POWER_EASY : POWER_FULL)[day] as Array;
     }
+
+    // ---- session modes: row 0 on Today cycles D1-D4, Yoga, Home A, Home B ----
+    const MODE_LIFT = 0;
+    const MODE_YOGA = 1;
+    const MODE_HOME = 2;
+
+    // Suggested session by weekday, Sunday first (draft, set when the week is planned).
+    const WEEK_PLAN = [MODE_YOGA, MODE_HOME, MODE_LIFT, MODE_LIFT, MODE_YOGA, MODE_HOME, MODE_LIFT];
+
+    function modeFor(weekday as Number) as Number {   // weekday: 1 = Sunday (Gregorian.Info.day_of_week)
+        return WEEK_PLAN[(weekday + 6) % 7] as Number;
+    }
+
+    // ---- yoga: one pose per screen, START = next pose ----
+    // Pose = [name, cue, media]
+    const YOGA_POSES = [
+        ["Child's Pose", "Knees wide, melt the heart", 27],
+        ["Side Child", "Walk hands to one side", 28],
+        ["Cat-Cow", "Inhale drop, exhale round", 29],
+        ["Knee Hover", "Toes under, knees lift", 30],
+        ["Downward Dog", "Hips high and back", 31],
+        ["Ragdoll Fold", "Knees bent, hold elbows", 32],
+        ["Mountain Reach", "Feet together, palms up", 33],
+        ["Fold + Half Lift", "Inhale long, exhale fold", 34],
+        ["Plank", "Shoulders over wrists", 35],
+        ["Cobra", "Elbows in, stay low", 36],
+        ["3-Leg Dog Knee In", "Kick up, knee to nose", 37],
+        ["Low Lunge", "Front knee over ankle", 38],
+        ["High Lunge", "Arms up, squeeze thighs", 39],
+        ["Knee to Elbow", "Same side, then cross", 40],
+        ["Warrior II", "Front knee bent, arms wide", 41],
+        ["Peaceful Warrior", "Front arm up and back", 42],
+        ["Lunge Twist", "Hand down, arm to sky", 43],
+        ["Side Angle", "Forearm on thigh, reach", 44],
+        ["Side Plank", "Stack feet, hips up", 45],
+        ["Wild Thing", "Step back, lift hips", 46],
+        ["Seated Fold", "Flex feet, fold forward", 47],
+        ["Seated Side Bend", "Reach over the long leg", 48],
+        ["Seated Twist", "Hand to knee, look back", 49],
+        ["Knees to Chest", "Rock side to side", 50],
+        ["Rest", "Set an intention", 51]
+    ];
+    // Flow step = [pose, what to do]. Follows the 20-min morning flow, about 20 s a step.
+    const YOGA_FLOW = [
+        [0, "5 breaths"], [1, "Right, then left"], [2, "3 rounds"], [3, "5 breaths"],
+        [4, "Pedal, then still"], [5, "Sway, then roll up"], [6, "Inhale, reach"],
+        [7, "Exhale fold, inhale lift"], [8, "Tick-tock the heels"], [9, "Lower down, 1 breath"],
+        // round 1: lunges
+        [4, "Down dog"], [10, "Right leg"], [11, "Right foot up"], [12, "Big breath"], [9, "Plank, lower, cobra"],
+        [4, "Down dog"], [10, "Left leg"], [11, "Left foot up"], [12, "Big breath"], [9, "King cobra"],
+        // round 2: warriors
+        [4, "Down dog"], [13, "Right knee"], [14, "Right foot front"], [15, "3 sweeps"], [16, "Right arm up"],
+        [9, "Plank, lower, cobra"],
+        [4, "Down dog"], [13, "Left knee"], [14, "Left foot front"], [15, "3 sweeps"], [16, "Left arm up"],
+        [9, "Plank, lower, cobra"],
+        // round 3: side angle + side plank
+        [4, "Down dog"], [13, "Right knee"], [14, "Right foot front"], [15, "Inhale"], [17, "Exhale, your version"],
+        [16, "Twist"], [18, "On the left hand"], [19, "Right foot back"], [9, "Plank, lower, cobra"],
+        [4, "Down dog"], [13, "Left knee"], [14, "Left foot front"], [15, "Inhale"], [17, "Exhale, your version"],
+        [16, "Twist"], [18, "On the right hand"], [19, "Left foot back"], [9, "Plank, lower, cobra"],
+        // cool-down
+        [4, "Walk to the top"], [5, "Roll up slowly"], [6, "Mountain, breathe"], [7, "Fold, step back, sit"],
+        [20, "Flex feet, 5 breaths"], [21, "Right, then left"], [2, "3 rounds"], [22, "Left, then right"],
+        [23, "Big stretch, then rock"], [24, "Hands on belly, breathe"]
+    ];
+
+    // ---- home strength: alternating A (push/pull) and B (legs/back) ----
+    const HT_SETS = 0;      // sets x reps (weight 0 = bodyweight)
+    const HT_BURN = 1;      // one max set: log the reps
+    const HT_HOLD = 2;      // timed hold sets, target in seconds
+    const HT_HOLDMAX = 3;   // hold to failure: log the seconds
+    // Item = [name, type, sets, target, weight lb, key, cue, paired with next]
+    // A burnout's key is its lift's key + "B": it drives that lift's progression.
+    const HOME_NAMES = ["Home A", "Home B"];
+    const HOME_SUBS = ["Push / pull + core", "Legs / back"];
+    const HOME = [
+        [["Dips", HT_SETS, 5, 5, 0, "dip", "Full lockout, slow down", true],
+         ["Pull-ups", HT_SETS, 5, 5, 0, "Dead hang to chin over", false],
+         ["Dips Burnout", HT_BURN, 1, 0, 0, "dipB", "Max reps, log them", true],
+         ["Pull-up Burnout", HT_BURN, 1, 0, 0, "pullB", "Max reps, log them", false],
+         ["Hanging Leg Raise", HT_SETS, 3, 8, 0, "hlr", "No swing, toes up", false],
+         ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false],
+         ["Plank Burnout", HT_HOLDMAX, 1, 0, 0, "plankB", "Hold to failure", false]],
+        [["Back Extension", HT_SETS, 2, 10, 0, "bext", "Squeeze glutes at the top", false],
+         ["Weighted Lunge", HT_SETS, 3, 6, 60, "lunge", "KB each hand, 6 / leg", false],
+         ["SL Deadlift", HT_SETS, 3, 8, 25, "sldl", "KB 25-60, 8 / leg, slow", false],
+         ["Wall Sit", HT_HOLD, 2, 60, 0, "wall", "Thighs parallel", false],
+         ["Wall Sit Burnout", HT_HOLDMAX, 1, 0, 0, "wallB", "Hold to failure", false],
+         ["KB Swings", HT_SETS, 3, 15, 35, "swing", "Snap the hips", false]]
+    ];
+
+    // Step list [item, set number]. Paired items alternate set by set (superset).
+    function homeSteps(items as Array) as Array<Array<Number> > {
+        var out = [] as Array<Array<Number> >;
+        var i = 0;
+        while (i < items.size()) {
+            var a = items[i] as Array;
+            if ((a[7] as Boolean) && i + 1 < items.size()) {
+                var b = items[i + 1] as Array;
+                var n = (a[2] as Number) > (b[2] as Number) ? a[2] as Number : b[2] as Number;
+                for (var s = 1; s <= n; s++) {
+                    if (s <= (a[2] as Number)) { out.add([i, s]); }
+                    if (s <= (b[2] as Number)) { out.add([i + 1, s]); }
+                }
+                i += 2;
+            } else {
+                for (var s = 1; s <= (a[2] as Number); s++) { out.add([i, s]); }
+                i += 1;
+            }
+        }
+        return out;
+    }
+
+    // 5x5 -> 5x6 -> 5x7 -> 5x8: +1 rep when every set was hit and the burnout reached 10.
+    function nextSetReps(reps as Number, allHit as Boolean, burnout as Number) as Number {
+        return (allHit && burnout >= 10 && reps < 8) ? reps + 1 : reps;
+    }
+
+    // Hold sets: +10 s once the burnout hold beats the target by 30 s.
+    function nextHold(target as Number, burnout as Number) as Number {
+        return burnout >= target + 30 ? target + 10 : target;
+    }
 }

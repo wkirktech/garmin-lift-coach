@@ -78,3 +78,30 @@ function mediaIndexesExist(logger as Logger) as Boolean {
     }
     return true;
 }
+
+(:test)
+function homeSupersetsAlternate(logger as Logger) as Boolean {
+    var a = Program.homeSteps(Program.HOME[0] as Array);   // dips/pull-ups 5+5, burnouts 1+1, HLR 3, plank 2+1
+    var b = Program.homeSteps(Program.HOME[1] as Array);   // 2 + 3 + 3 + 2 + 1 + 3
+    return a.size() == 18 && a[0][0] == 0 && a[1][0] == 1 && a[2][0] == 0 && a[2][1] == 2
+        && a[10][0] == 2 && a[11][0] == 3 && a[17][0] == 6 && b.size() == 14;
+}
+
+(:test)
+function homeProgression(logger as Logger) as Boolean {
+    return Program.nextSetReps(5, true, 10) == 6 && Program.nextSetReps(5, true, 9) == 5
+        && Program.nextSetReps(5, false, 15) == 5 && Program.nextSetReps(8, true, 20) == 8
+        && Program.nextHold(60, 90) == 70 && Program.nextHold(60, 89) == 60;
+}
+
+(:test)
+function yogaFlowIsValid(logger as Logger) as Boolean {
+    var flow = Program.YOGA_FLOW;
+    for (var i = 0; i < flow.size(); i++) {
+        var p = (flow[i] as Array)[0] as Number;
+        if (p < 0 || p >= Program.YOGA_POSES.size()) { return false; }
+        var m = (Program.YOGA_POSES[p] as Array)[2] as Number;
+        if (m >= Media.COUNT) { return false; }
+    }
+    return flow.size() == 60 && Program.modeFor(1) == Program.MODE_YOGA && Program.modeFor(3) == Program.MODE_LIFT;
+}

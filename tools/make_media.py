@@ -31,6 +31,7 @@ RES = os.path.join(ROOT, "resources-media")
 SRC = os.path.join(ROOT, "source-media")
 FRAMES = 6
 W, H = 180, 240            # fits inside the 390 px round screen with text above and below
+WIDE_W, WIDE_H, WIDE_FRAMES = 240, 180, 4   # moves with a crop box (yoga, wide videos)
 ICON_MOVE = 0              # launcher icon comes from this move's last frame
 
 
@@ -43,7 +44,7 @@ def font(size):
     return ImageFont.load_default()
 
 
-def placeholder(text, path):
+def placeholder(text, path, W=W, H=H):
     im = Image.new("RGB", (W, H), (20, 24, 32))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([4, 4, W - 5, H - 5], 18, outline=(90, 200, 120), width=3)
@@ -91,11 +92,19 @@ def crop_filter(path, frac):
     return f"crop={cw}:{h}:{int((w - cw) * frac)}:0"
 
 
-def cut(path, a, b, yfrac, tmp, m):
-    c = crop_filter(path, yfrac)
+def cut(path, a, b, yfrac, tmp, m, box=None):
+    """Frames from a to b seconds. box = (x, y, w, h) fractions: wide crop, fewer frames."""
+    if box:
+        vw, vh = map(int, subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v",
+            "-show_entries", "stream=width,height", "-of", "csv=p=0", path]).decode().strip().split(",")[:2])
+        x, y, w, h = box
+        c = f"crop={int(vw * w)}:{int(vh * h)}:{int(vw * x)}:{int(vh * y)}"
+        W, H, n = WIDE_W, WIDE_H, WIDE_FRAMES
+    else:
+        c, W, H, n = crop_filter(path, yfrac), globals()["W"], globals()["H"], FRAMES
     out = []
-    for f in range(FRAMES):
-        t = a + (b - a) * f / (FRAMES - 1)
+    for f in range(n):
+        t = a + (b - a) * f / (n - 1)
         p = os.path.join(tmp, f"it_{m}_{f}.png")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", path,
                         "-frames:v", "1", "-vf", f"{c},scale={W}:{H}:flags=lanczos", p], check=True)
@@ -117,14 +126,16 @@ def main():
     found = 0
     with tempfile.TemporaryDirectory() as tmp:
         frames = []
-        for m, (name, vid, start, end, yfrac) in enumerate(MOVES):
+        for m, row in enumerate(MOVES):
+            name, vid, start, end, yfrac = row[:5]
+            box = row[5] if len(row) > 5 else None
             match = [v for v in videos if vid and vid in os.path.basename(v)]
             if match:
-                frames.append(cut(match[0], start, end, yfrac, tmp, m))
+                frames.append(cut(match[0], start, end, yfrac, tmp, m, box))
                 found += 1
             else:
                 p = os.path.join(tmp, f"it_{m}_0.png")
-                placeholder(name, p)
+                placeholder(name, p, *((WIDE_W, WIDE_H) if box else (W, H)))
                 frames.append([p])
         xml, rows = ["<drawables>"], []
         for m, row in enumerate(frames):

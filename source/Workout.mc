@@ -6,6 +6,7 @@ import Toybox.Lang;
 import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 
 // Today's session: which day, what's done, the set list, and the FIT recording.
 class Workout {
@@ -39,6 +40,17 @@ class Workout {
     var powerDone as Boolean = false;
     var powerStep as Number = 0;
 
+    // Yoga / home sessions (mode picked on the Today screen)
+    var mode as Number = Program.MODE_LIFT;
+    var homeIdx as Number = 0;          // 0 = Home A, 1 = Home B
+    var yogaStep as Number = 0;
+    var yogaDone as Boolean = false;
+    var homeStep as Number = 0;
+    var homeDone as Boolean = false;
+    var homeSteps as Array<Array<Number> > = [] as Array<Array<Number> >;
+    private var _miss as Dictionary = {};   // lift key -> true when a set came up short
+    private var _burn as Dictionary = {};   // burnout key -> reps or seconds logged today
+
     private var _session as ActivityRecording.Session? = null;
     private var _fWeight as FitContributor.Field? = null;
     private var _fReps as FitContributor.Field? = null;
@@ -48,6 +60,9 @@ class Workout {
     private var _fFlags as FitContributor.Field? = null;
     private var _fHome as FitContributor.Field? = null;
     private var _fCount as FitContributor.Field? = null;
+    private var _fEx as FitContributor.Field? = null;
+    private var _fHold as FitContributor.Field? = null;
+    private var _fMode as FitContributor.Field? = null;
     private var _setCount as Number = 0;
 
     function initialize() {
@@ -59,6 +74,9 @@ class Workout {
         var adv = Application.Storage.getValue("kneeAdv");
         kneeAdv = (adv instanceof Boolean) ? adv : false;
         resetTicks();
+        homeIdx = count("homeDone") % 2;
+        mode = Program.modeFor(Gregorian.info(Time.now(), Time.FORMAT_SHORT).day_of_week as Number);
+        resetHome();
     }
 
     // ---- program lookups ----
@@ -130,6 +148,160 @@ class Workout {
         for (var i = 0; i < warmMoves().size(); i++) { warmTicks.add(false); }
         kneeTicks = [] as Array<Boolean>;
         for (var i = 0; i < kneeMoves().size(); i++) { kneeTicks.add(false); }
+    }
+
+    // Row 0 on Today: D1 > D2 > D3 > D4 > Yoga > Home A > Home B > D1.
+    // Locked once recording starts outside a lift day (one sport per activity).
+    function cycleMode() as Void {
+        if (mode == Program.MODE_LIFT) {
+            if (strengthStarted || (isRecording() && day == 3)) { return; }
+            if (day < 3) { cycleDay(); return; }
+            if (isRecording()) { return; }
+            mode = Program.MODE_YOGA;
+        } else if (isRecording()) {
+            return;
+        } else if (mode == Program.MODE_YOGA) {
+            mode = Program.MODE_HOME;
+            homeIdx = 0;
+            resetHome();
+        } else if (homeIdx == 0) {
+            homeIdx = 1;
+            resetHome();
+        } else {
+            mode = Program.MODE_LIFT;
+            cycleDay();
+        }
+    }
+
+    function modeName() as String {
+        if (mode == Program.MODE_YOGA) { return "Yoga"; }
+        if (mode == Program.MODE_HOME) { return Program.HOME_NAMES[homeIdx] as String; }
+        return dayInfo()[:name] as String;
+    }
+
+    // ---- yoga ----
+
+    function yogaPose() as Array {
+        var st = Program.YOGA_FLOW[yogaStep] as Array;
+        return Program.YOGA_POSES[st[0] as Number] as Array;
+    }
+
+    function yogaNext() as Void {
+        ensureRecording();
+        var st = Program.YOGA_FLOW[yogaStep] as Array;
+        log(0, 0, 9, st[0] as Number, 0);
+        if (yogaStep + 1 >= Program.YOGA_FLOW.size()) {
+            yogaDone = true;
+        } else {
+            yogaStep += 1;
+        }
+    }
+
+    function yogaBack() as Void {
+        if (yogaStep > 0) { yogaStep -= 1; }
+    }
+
+    // ---- home strength ----
+
+    function homeItems() as Array {
+        return Program.HOME[homeIdx] as Array;
+    }
+
+    function resetHome() as Void {
+        homeSteps = Program.homeSteps(homeItems());
+        homeStep = 0;
+        homeDone = false;
+        _miss = {};
+        _burn = {};
+    }
+
+    function homeItem() as Array {
+        return homeItems()[homeSteps[homeStep][0]] as Array;
+    }
+
+    function homeSetNo() as Number {
+        return homeSteps[homeStep][1];
+    }
+
+    // Reps (sets) or seconds (holds) for an item, after progression.
+    function homeTarget(item as Array) as Number {
+        var v = Application.Storage.getValue("hr_" + item[5]);
+        return (v instanceof Number) ? v : item[3] as Number;
+    }
+
+    function homeWeight(item as Array) as Number {
+        var v = Application.Storage.getValue("hw_" + item[5]);
+        return (v instanceof Number) ? v : item[4] as Number;
+    }
+
+    function adjustHomeWeight(delta as Number) as Void {
+        var item = homeItem();
+        var w = homeWeight(item) + delta;
+        Application.Storage.setValue("hw_" + item[5], w < 5 ? 5 : w);
+    }
+
+    function homeBest(item as Array) as Number {
+        var v = Application.Storage.getValue("hb_" + item[5]);
+        return (v instanceof Number) ? v : 0;
+    }
+
+    function homeLast(item as Array) as Number {
+        var v = Application.Storage.getValue("hl_" + item[5]);
+        return (v instanceof Number) ? v : 0;
+    }
+
+    // value = reps done (sets, burnout) or seconds held (holds).
+    function homeNext(value as Number) as Void {
+        ensureRecording();
+        var item = homeItem();
+        var t = item[1] as Number;
+        var ex = homeSteps[homeStep][0];
+        var key = item[5] as String;
+        if (t == Program.HT_SETS) {
+            log(homeWeight(item), value, 6, ex, 0);
+            if (value < homeTarget(item)) { _miss[key] = true; }
+        } else if (t == Program.HT_BURN) {
+            log(0, value, 7, ex, 0);
+            _burn[key] = value;
+        } else {
+            log(0, 0, 8, ex, value);
+            if (t == Program.HT_HOLDMAX) {
+                _burn[key] = value;
+            } else if (value < homeTarget(item)) {
+                _miss[key] = true;
+            }
+        }
+        if (homeStep + 1 >= homeSteps.size()) {
+            homeDone = true;
+        } else {
+            homeStep += 1;
+        }
+    }
+
+    // After saving: burnout records, and next session's reps / hold targets.
+    function applyHomeProgress() as Void {
+        var items = homeItems();
+        for (var i = 0; i < items.size(); i++) {
+            var it = items[i] as Array;
+            var key = it[5] as String;
+            if (_burn.hasKey(key)) {
+                var b = _burn[key] as Number;
+                Application.Storage.setValue("hl_" + key, b);
+                if (b > homeBest(it)) { Application.Storage.setValue("hb_" + key, b); }
+            }
+            var bk = key + "B";
+            if (!_burn.hasKey(bk)) { continue; }
+            var t = it[1] as Number;
+            var cur = homeTarget(it);
+            var hit = !_miss.hasKey(key);
+            var next = cur;
+            if (t == Program.HT_SETS) {
+                next = Program.nextSetReps(cur, hit, _burn[bk] as Number);
+            } else if (t == Program.HT_HOLD && hit) {
+                next = Program.nextHold(cur, _burn[bk] as Number);
+            }
+            Application.Storage.setValue("hr_" + key, next);
+        }
     }
 
     // Day and gym/home can change until the strength block starts.
@@ -284,10 +456,11 @@ class Workout {
     function ensureRecording() as Void {
         if (_session != null) { return; }
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
+        var yoga = mode == Program.MODE_YOGA;
         var s = ActivityRecording.createSession({
-            :name => "Lift Coach",
+            :name => yoga ? "Yoga" : (mode == Program.MODE_HOME ? modeName() : "Lift Coach"),
             :sport => Activity.SPORT_TRAINING,
-            :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
+            :subSport => yoga ? Activity.SUB_SPORT_YOGA : Activity.SUB_SPORT_STRENGTH_TRAINING
         });
         // Sets go in per-second record fields, not laps: laps make Garmin Connect
         // read "Lap 1..." aloud on the phone. A new set = set_count goes up by one.
@@ -302,13 +475,24 @@ class Workout {
         _fWeek = s.createField("lift_week", 4, FitContributor.DATA_TYPE_UINT8, sesOpt);
         _fFlags = s.createField("done_flags", 5, FitContributor.DATA_TYPE_UINT8, sesOpt);
         _fHome = s.createField("at_home", 6, FitContributor.DATA_TYPE_UINT8, sesOpt);
+        _fEx = s.createField("exercise", 8, FitContributor.DATA_TYPE_UINT8, recOpt);
+        _fHold = s.createField("hold_s", 9, FitContributor.DATA_TYPE_UINT16,
+            { :mesgType => FitContributor.MESG_TYPE_RECORD, :units => "s" });
+        _fMode = s.createField("session_mode", 10, FitContributor.DATA_TYPE_UINT8, sesOpt);
         s.start();
         _session = s;
     }
 
-    // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move, 4 warm-up done, 5 power set
+    // kind: 0 warm-up set, 1 working set, 2 aux round, 3 knee move, 4 warm-up done, 5 power set,
+    //       6 home set, 7 burnout reps, 8 hold (hold_s), 9 yoga pose. exercise = item / pose index.
     function lap(weight as Number, reps as Number, kind as Number) as Void {
+        log(weight, reps, kind, 0, 0);
+    }
+
+    function log(weight as Number, reps as Number, kind as Number, ex as Number, hold as Number) as Void {
         if (_session == null) { return; }
+        (_fEx as FitContributor.Field).setData(ex);
+        (_fHold as FitContributor.Field).setData(hold);
         (_fWeight as FitContributor.Field).setData(weight);
         (_fReps as FitContributor.Field).setData(reps);
         (_fKind as FitContributor.Field).setData(kind);
@@ -318,7 +502,8 @@ class Workout {
 
     function flags() as Number {
         return (warmDone ? 1 : 0) + (strengthDone ? 2 : 0) + (auxDone ? 4 : 0)
-            + (finDone ? 8 : 0) + (kneeDone ? 16 : 0) + (powerDone ? 32 : 0);
+            + (finDone ? 8 : 0) + (kneeDone ? 16 : 0) + (powerDone ? 32 : 0)
+            + (yogaDone ? 64 : 0) + (homeDone ? 128 : 0);
     }
 
     // Save the activity and set next session's weight + rotation.
@@ -329,10 +514,16 @@ class Workout {
             (_fWeek as FitContributor.Field).setData(week);
             (_fFlags as FitContributor.Field).setData(flags());
             (_fHome as FitContributor.Field).setData(home ? 1 : 0);
+            (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME ? 2 + homeIdx : mode);
             s.stop();
             s.save();
             _session = null;
         }
+        if (mode == Program.MODE_HOME) {
+            applyHomeProgress();
+            if (homeDone) { Application.Storage.setValue("homeDone", count("homeDone") + 1); }
+        }
+        if (yogaDone) { Application.Storage.setValue("yogaDone", count("yogaDone") + 1); }
         if (strengthDone) {
             var step = lift()[4] as Number;
             var lowest = lowestWork == 9999 ? plannedWork() : lowestWork;
@@ -353,6 +544,11 @@ class Workout {
     }
 
     // ---- helpers ----
+
+    static function count(key as String) as Number {
+        var v = Application.Storage.getValue(key);
+        return (v instanceof Number) ? v : 0;
+    }
 
     static function doneCount() as Number {
         var v = Application.Storage.getValue("done");
