@@ -287,8 +287,8 @@ module Program {
     const HOME_SUBS = ["Vest ladders", "Legs / back", "BW ladders"];
     const LADDER_MAX_TOP = 5;   // vest ladder grows 3-2-1 > 4-3-2-1 > 5-4-3-2-1
     const HOME = [
-        [["Vest Pull-ups", HT_LADDER, 0, 3, 20, "pullV", "Vest on, ladder down to 1", true, 55],
-         ["Vest Dips", HT_LADDER, 0, 3, 20, "dipV", "Vest on, same ladder", false, -1],
+        [["Vest Pull-ups", HT_LADDER, 0, 3, 40, "pullV", "Vest on, ladder down to 1", true, 55],
+         ["Vest Dips", HT_LADDER, 0, 3, 40, "dipV", "Vest on, same ladder", false, -1],
          ["Negative Pull-ups", HT_BURN, 1, 0, 0, "pullVB", "Vest off, 5 s down, to failure", false, 56],
          ["Weighted Knee Raise", HT_SETS, 3, 8, 15, "wkr", "DB between feet, tuck pelvis", false, 54],
          ["Plank", HT_HOLD, 2, 60, 0, "plank", "Squeeze glutes, ribs down", false, -1],
