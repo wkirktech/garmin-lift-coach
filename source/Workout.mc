@@ -1,8 +1,10 @@
 import Toybox.Activity;
+import Toybox.ActivityMonitor;
 import Toybox.ActivityRecording;
 import Toybox.Application;
 import Toybox.FitContributor;
 import Toybox.Lang;
+import Toybox.Position;
 import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
@@ -64,6 +66,15 @@ class Workout {
     private var _fEx as FitContributor.Field? = null;
     private var _fHold as FitContributor.Field? = null;
     private var _fMode as FitContributor.Field? = null;
+    private var _fWalk as FitContributor.Field? = null;
+    private var _fVest as FitContributor.Field? = null;
+
+    // walk: steps come from the live cadence (every second) on top of the day's count at the start
+    var walkVest as Boolean = false;
+    var walkSteps as Float = 0.0;
+    var walkSec as Number = 0;              // moving time (activity timer), seconds
+    private var _amStart as Number = 0;     // daily steps when the walk started
+    private var _lastTimer as Number = 0;
     private var _setCount as Number = 0;
 
     function initialize() {
@@ -165,9 +176,14 @@ class Workout {
             mode = Program.MODE_HOME;
             homeIdx = 0;
             resetHome();
-        } else if (homeIdx < Program.HOME.size() - 1) {
+        } else if (mode == Program.MODE_HOME && homeIdx < Program.HOME.size() - 1) {
             homeIdx += 1;
             resetHome();
+        } else if (mode == Program.MODE_HOME) {
+            mode = Program.MODE_WALK;
+            walkVest = false;
+        } else if (!walkVest) {
+            walkVest = true;
         } else {
             mode = Program.MODE_LIFT;
             cycleDay();
@@ -177,6 +193,7 @@ class Workout {
     function modeName() as String {
         if (mode == Program.MODE_YOGA) { return "Yoga"; }
         if (mode == Program.MODE_HOME) { return Program.HOME_NAMES[homeIdx] as String; }
+        if (mode == Program.MODE_WALK) { return walkVest ? "Vest Walk" : "Walk"; }
         return dayInfo()[:name] as String;
     }
 
@@ -480,10 +497,12 @@ class Workout {
         if (_session != null) { return; }
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
         var yoga = mode == Program.MODE_YOGA;
+        var walk = mode == Program.MODE_WALK;
         var s = ActivityRecording.createSession({
-            :name => yoga ? "Yoga" : (mode == Program.MODE_HOME ? modeName() : "Lift Coach"),
-            :sport => Activity.SPORT_TRAINING,
-            :subSport => yoga ? Activity.SUB_SPORT_YOGA : Activity.SUB_SPORT_STRENGTH_TRAINING
+            :name => yoga ? "Yoga" : (mode == Program.MODE_HOME || walk ? modeName() : "Iron Coach"),
+            :sport => walk ? Activity.SPORT_WALKING : Activity.SPORT_TRAINING,
+            :subSport => yoga ? Activity.SUB_SPORT_YOGA
+                : (walk ? Activity.SUB_SPORT_GENERIC : Activity.SUB_SPORT_STRENGTH_TRAINING)
         });
         // Sets go in per-second record fields, not laps: laps make Garmin Connect
         // read "Lap 1..." aloud on the phone. A new set = set_count goes up by one.
@@ -502,6 +521,10 @@ class Workout {
         _fHold = s.createField("hold_s", 9, FitContributor.DATA_TYPE_UINT16,
             { :mesgType => FitContributor.MESG_TYPE_RECORD, :units => "s" });
         _fMode = s.createField("session_mode", 10, FitContributor.DATA_TYPE_UINT8, sesOpt);
+        _fWalk = s.createField("walk_steps", 11, FitContributor.DATA_TYPE_UINT32,
+            { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "steps" });
+        _fVest = s.createField("vest_lb", 12, FitContributor.DATA_TYPE_UINT8,
+            { :mesgType => FitContributor.MESG_TYPE_SESSION, :units => "lb" });
         s.start();
         _session = s;
     }
@@ -537,7 +560,10 @@ class Workout {
             (_fWeek as FitContributor.Field).setData(week);
             (_fFlags as FitContributor.Field).setData(flags());
             (_fHome as FitContributor.Field).setData(home ? 1 : 0);
-            (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME ? 2 + homeIdx : mode);
+            (_fMode as FitContributor.Field).setData(mode == Program.MODE_HOME ? 2 + homeIdx
+                : (mode == Program.MODE_WALK ? (walkVest ? 6 : 5) : mode));
+            (_fWalk as FitContributor.Field).setData(walkSteps.toNumber());
+            (_fVest as FitContributor.Field).setData(mode == Program.MODE_WALK && walkVest ? Program.VEST_LB : 0);
             s.stop();
             s.save();
             _session = null;
@@ -547,6 +573,14 @@ class Workout {
             if (homeDone) { Application.Storage.setValue("homeDone", count("homeDone") + 1); }
         }
         if (yogaDone) { Application.Storage.setValue("yogaDone", count("yogaDone") + 1); }
+        if (mode == Program.MODE_WALK) {
+            gpsOff();
+            // keep this walk's pace for the next calibration / step glance
+            var n = walkSteps.toNumber();
+            if (n >= Program.CALIB_STEPS && walkSec >= 60) {
+                Application.Storage.setValue(paceKey(), n * 60 / walkSec);
+            }
+        }
         if (strengthDone) {
             var step = lift()[4] as Number;
             var lowest = lowestWork == 9999 ? plannedWork() : lowestWork;
@@ -558,12 +592,77 @@ class Workout {
     }
 
     function discard() as Void {
+        gpsOff();
         if (_session != null) {
             var s = _session as ActivityRecording.Session;
             s.stop();
             s.discard();
             _session = null;
         }
+    }
+
+    // ---- walk ----
+
+    function paceKey() as String { return walkVest ? "vestSpm" : "walkSpm"; }
+
+    function savedSpm() as Number { return count(paceKey()); }
+
+    function gpsOn() as Void {
+        Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
+    }
+
+    function gpsOff() as Void {
+        Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
+    }
+
+    function onPosition(info as Position.Info) as Void {}
+
+    static function amSteps() as Number {
+        var s = ActivityMonitor.getInfo().steps;
+        return s == null ? 0 : s as Number;
+    }
+
+    function startWalk() as Void {
+        _amStart = amSteps();
+        walkSteps = 0.0;
+        walkSec = 0;
+        _lastTimer = 0;
+        ensureRecording();
+    }
+
+    // Once a second while walking: add cadence x moving time (pauses don't count).
+    function walkTick() as Void {
+        var info = Activity.getActivityInfo();
+        if (info == null || info.timerTime == null) { return; }
+        var t = info.timerTime as Number;
+        var dt = t - _lastTimer;
+        _lastTimer = t;
+        if (dt <= 0 || dt > 10000) { return; }
+        walkSec = t / 1000;
+        var cad = info.currentCadence;
+        if (cad != null) { walkSteps += (cad as Number) * dt / 60000.0; }
+    }
+
+    // Steps today: the watch's counter, or the start count + this walk if that's ahead.
+    function dailySteps() as Number {
+        var am = amSteps();
+        if (!isRecording() || mode != Program.MODE_WALK) { return am; }
+        var est = _amStart + walkSteps.toNumber();
+        return est > am ? est : am;
+    }
+
+    function togglePause() as Void {
+        if (_session == null) { return; }
+        var s = _session as ActivityRecording.Session;
+        if (s.isRecording()) { s.stop(); } else { s.start(); }
+    }
+
+    function walkPaused() as Boolean {
+        return _session != null && !(_session as ActivityRecording.Session).isRecording();
+    }
+
+    function walkSpm() as Number {
+        return Program.paceSpm(walkSteps.toNumber(), walkSec, savedSpm());
     }
 
     // ---- helpers ----

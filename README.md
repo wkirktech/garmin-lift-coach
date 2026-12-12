@@ -1,6 +1,6 @@
-# Lift Coach
+# Iron Coach
 
-A Connect IQ watch app for a 4-day strength program (3 build weeks + 1 dead week), with IT band knee rehab nights, a yoga flow and two home strength days built in. Made for the Garmin Instinct 3 AMOLED.
+A Connect IQ watch app for triathlon-style training: a 4-day strength program (3 build weeks + 1 dead week), IT band knee rehab nights, a yoga flow, home strength days, and step-tier walks. (Formerly Lift Coach.) Made for the Garmin Instinct 3 AMOLED.
 
 ![Today, warm-up, strength set, rest timer](docs/screens.png)
 
@@ -11,15 +11,16 @@ A Connect IQ watch app for a 4-day strength program (3 build weeks + 1 dead week
 - **Strength block:** one set per screen with weight and reps filled in. START = done as shown, UP/DOWN = ±5 lb, hold UP = one rep less. Warm-up sets go straight to the next set; a **2:00 rest timer runs only between working sets** and buzzes when it ends.
 - **Aux circuit:** two pairs, 3 rounds each, no timer.
 - **Power block:** one jump move per day (box jumps, lateral pogos, then broad and multi-direction jumps), sets with no timer. Locked until Jan 1, 2027; broad and multi-direction jumps join on Jan 15.
-- **Session types:** row 0 on Today cycles D1-D4, **Yoga**, **Home A Vest**, **Home B** and **Home A BW**. The app suggests one by weekday (`Program.WEEK_PLAN`); home days rotate A Vest > B > A BW > B.
+- **Session types:** row 0 on Today cycles D1-D4, **Yoga**, **Home A Vest**, **Home B**, **Home A BW**, **Walk** and **Vest Walk**. The app suggests one by weekday (`Program.WEEK_PLAN`); home days rotate A Vest > B > A BW > B.
 - **Yoga:** a 60-step flow, one pose per screen with a looping clip, the side or breath count, and a form cue. START or DOWN = next pose, UP = back. Saves a **Yoga** activity.
 - **Home A Vest:** weighted-vest pull-up / dip ladder 3-2-1, alternating rung by rung. Hit every rung and it grows to 4-3-2-1, then 5-4-3-2-1. Negative pull-ups to failure, weighted knee raises 3x8 (DB, starts 15 lb), plank 2 x 1:00 plus a burnout hold. Logged at the 40 lb vest weight.
 - **Home A BW:** bodyweight pull-up / dip ladder 8-7-6-5-4 (fixed), negative pull-ups to failure, hanging leg raises 3x8, plank 2 x 1:00 plus a burnout hold.
 - **Home B (legs/back):** back extensions, weighted lunges, single-leg deadlift, wall sit 2 x 1:00 plus a burnout hold, KB swings. UP/DOWN logs the reps you actually got; hold UP changes the weight in 5 lb steps.
+- **Walk / Vest Walk:** records a GPS walk. The big number is today's total steps with a grade: C 10k (minimum), B 15k, A 20k, A+ 25k, A+++ 30k. Walk steps come from the live cadence every second. After the first 100 steps the walk's own pace drives the estimates, e.g. "B 15k in 48m". Buzz every 1,000 steps with the time to the next tier; a longer buzz and tone at each tier. START pauses/resumes, BACK saves. The vest walk logs 40 lb. Your pace is saved for the next walk.
 - **Home progression:** 5x5 becomes 5x6 (up to 5x8) once every set is hit and the burnout reaches 10. Hold sets add 10 s once the burnout hold beats the target by 30 s. Burnout bests show on screen.
 - **Knee night A/B/C:** tonight's IT band moves with a looping animation. The nights rotate every day (A = Dec 10, 2026). Hold UP to pick a night or switch Base/Advanced (advanced = after 2 weeks without knee pain). Moves without a video show a cue card.
 - **Aux moves with a video** (single-leg RDL, reverse step-down, Bulgarian split squat) show the animation too.
-- **Saves a Strength Training activity** with heart rate. Sets are stored in per-second record fields (`set_count` goes up by one per set, with `set_weight`, `set_reps`, `set_kind`: 0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done, 5 power, 6 home set, 7 burnout reps, 8 hold, 9 yoga pose, plus `exercise` and `hold_s`). No laps, so Garmin Connect doesn't read "Lap 1..." aloud on your phone. The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`.
+- **Saves a Strength Training activity** with heart rate. Sets are stored in per-second record fields (`set_count` goes up by one per set, with `set_weight`, `set_reps`, `set_kind`: 0 warm-up, 1 working, 2 aux, 3 knee, 4 warm-up done, 5 power, 6 home set, 7 burnout reps, 8 hold, 9 yoga pose, plus `exercise` and `hold_s`). No laps, so Garmin Connect doesn't read "Lap 1..." aloud on your phone. The session gets `lift_day`, `lift_week`, `done_flags`, `at_home`, `session_mode` (0 lift, 1 yoga, 2-4 home A Vest/B/A BW, 5 walk, 6 vest walk), and for walks `walk_steps` and `vest_lb`.
 - **Progression:** all working sets at full reps adds 10 lb (squat, deadlift) or 5 lb (bench, press) next time. Lower the weight and it starts there next time. Dead week uses 60% and changes nothing.
 
 Buttons: UP/DOWN move, START selects, BACK opens Save / Keep going / Discard.
@@ -48,7 +49,7 @@ In Git Bash, set `MSYS_NO_PATHCONV=1` for the `/t` flag.
 
 ## Install
 
-Copy `bin/LiftCoach-instinct3amoled45mm.prg` to the watch's `GARMIN\Apps` folder and unplug. It shows up in the apps list as **Lift Coach**.
+Copy `bin/LiftCoach-instinct3amoled45mm.prg` to the watch's `GARMIN\Apps` folder and unplug. It shows up in the apps list as **Iron Coach**.
 
 ## Program
 

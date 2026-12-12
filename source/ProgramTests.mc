@@ -240,3 +240,23 @@ function homeItemsAreWellFormed(logger as Logger) as Boolean {
     }
     return true;
 }
+
+(:test)
+function walkTiersAndEta(logger as Logger) as Boolean {
+    var grades = Program.gradeFor(9999).equals("-") && Program.gradeFor(10000).equals("C")
+        && Program.gradeFor(19999).equals("B") && Program.gradeFor(31000).equals("A+++");
+    var tiers = Program.nextTierIdx(0) == 0 && Program.nextTierIdx(15000) == 2 && Program.nextTierIdx(30000) == -1;
+    var ms = Program.crossedMilestone(1999, 2001) && !Program.crossedMilestone(2001, 2999)
+        && Program.crossedTier(9990, 10010) && !Program.crossedTier(10010, 11000);
+    // calibrating with no saved pace = 0; saved pace until 100 steps; then this walk's pace
+    var pace = Program.paceSpm(60, 30, 0) == 0 && Program.paceSpm(60, 30, 105) == 105
+        && Program.paceSpm(240, 120, 105) == 120;
+    var eta = Program.etaSec(1000, 120) == 500 && Program.etaSec(10, 0) == 0
+        && Program.fmtEta(900).equals("15m") && Program.fmtEta(4800).equals("1:20")
+        && Program.fmtEta(3600).equals("1:00");
+    var fmt = Program.fmtSteps(999).equals("999") && Program.fmtSteps(12045).equals("12,045");
+    if (!(grades && tiers && ms && pace && eta && fmt)) {
+        logger.debug("g " + grades + " t " + tiers + " m " + ms + " p " + pace + " e " + eta + " f " + fmt);
+    }
+    return grades && tiers && ms && pace && eta && fmt;
+}

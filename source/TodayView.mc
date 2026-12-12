@@ -25,7 +25,8 @@ class TodayView extends WatchUi.View {
         if (w.mode != Program.MODE_LIFT) {
             switch (i) {
                 case 0: return "< " + w.modeName() + " >";
-                case 1: return w.mode == Program.MODE_YOGA ? "Yoga flow" : "Workout";
+                case 1: return w.mode == Program.MODE_YOGA ? "Yoga flow"
+                    : (w.mode == Program.MODE_WALK ? (w.isRecording() ? "Back to walk" : "Start walk") : "Workout");
                 case 2: return "Knee night " + Program.nightLetter(w.night);
                 default: return w.isRecording() ? "Save & finish" : "Exit";
             }
@@ -49,7 +50,8 @@ class TodayView extends WatchUi.View {
         var w = workout();
         if (w.mode != Program.MODE_LIFT) {
             switch (i) {
-                case 1: return w.mode == Program.MODE_YOGA ? w.yogaDone : w.homeDone;
+                case 1: return w.mode == Program.MODE_YOGA ? w.yogaDone
+                    : (w.mode == Program.MODE_WALK ? null : w.homeDone);
                 case 2: return w.kneeDone;
                 default: return null;
             }
@@ -73,6 +75,11 @@ class TodayView extends WatchUi.View {
         if (w.mode == Program.MODE_YOGA) {
             Ui.center(dc, 52, Graphics.FONT_SMALL, "Morning flow", Ui.GREY);
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, Program.YOGA_FLOW.size() + " poses · 20 min", Ui.WHITE);
+        } else if (w.mode == Program.MODE_WALK) {
+            var st = w.dailySteps();
+            var g = Program.gradeFor(st);
+            Ui.center(dc, 52, Graphics.FONT_SMALL, w.walkVest ? "Vest " + Program.VEST_LB + " lb" : "Steps today", Ui.GREY);
+            Ui.center(dc, 90, Graphics.FONT_MEDIUM, Program.fmtSteps(st) + (g.equals("-") ? "" : "  ·  " + g), Ui.WHITE);
         } else if (w.mode == Program.MODE_HOME) {
             Ui.center(dc, 52, Graphics.FONT_SMALL, Program.HOME_SUBS[w.homeIdx] as String, Ui.GREY);
             Ui.center(dc, 90, Graphics.FONT_MEDIUM, w.homeSteps.size() + " sets", Ui.WHITE);
@@ -138,6 +145,9 @@ class TodayDelegate extends WatchUi.BehaviorDelegate {
                 case 1:
                     if (w.mode == Program.MODE_YOGA) {
                         WatchUi.pushView(new YogaView(), new YogaDelegate(), WatchUi.SLIDE_LEFT);
+                    } else if (w.mode == Program.MODE_WALK) {
+                        var walkV = new WalkView();
+                        WatchUi.pushView(walkV, new WalkDelegate(walkV), WatchUi.SLIDE_LEFT);
                     } else {
                         var hv = new HomeView();
                         WatchUi.pushView(hv, new HomeDelegate(hv), WatchUi.SLIDE_LEFT);
